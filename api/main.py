@@ -4,9 +4,11 @@ from __future__ import annotations
 import hmac
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Security
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.security import APIKeyHeader
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -29,6 +31,7 @@ from api.schemas import (
 from utens_thermal import heat_index_c, heat_risk
 
 API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False)
+WEB_ROOT = Path(__file__).resolve().parent.parent / "web"
 
 
 def utc_now_text() -> str:
@@ -111,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = runtime_settings
     app.state.engine = engine
     app.state.session_factory = session_factory
+    app.mount("/static", StaticFiles(directory=WEB_ROOT), name="static")
 
     @app.middleware("http")
     async def enforce_body_limit(request: Request, call_next):
@@ -126,6 +130,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     content={"detail": "Request body exceeds the configured size limit."},
                 )
         return await call_next(request)
+
+    @app.get("/dashboard", include_in_schema=False)
+    def dashboard() -> FileResponse:
+        return FileResponse(WEB_ROOT / "index.html", media_type="text/html")
 
     @app.get("/healthz", tags=["system"])
     def health() -> dict[str, str]:
