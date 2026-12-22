@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.0.1] - 2026-12-22
+
+### Improved
+- Strict CSV quoting now produces actionable dataset-validation errors instead of an uncaught parser traceback.
+- Explicit UHI reference sites are restricted to rural or reference site types.
+- Summary JSON now identifies reference sites and reports matched/unmatched urban readings, timestamp coverage, and coverage percentage.
+- C++ CLI rejects duplicate options.
+- Expanded Python edge-case tests and CTest argument-validation checks.
+- Clarified synthetic sample-data status and reference-site configuration in documentation.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

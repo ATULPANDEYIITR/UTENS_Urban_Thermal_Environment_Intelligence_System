@@ -34,7 +34,7 @@ Required columns:
 | `air_temp_c` | Air temperature in Celsius | -80 to 80 |
 | `relative_humidity_pct` | Relative humidity percentage | 0 to 100 |
 
-Optional columns are `surface_temp_c` (-80 to 120 C) and `wind_speed_m_s` (0 to 100 m/s). Empty optional values are allowed. A site's type and coordinates must remain stable between readings. A site may have at most one reading per normalized timestamp. The timestamp must include an offset; accepted timestamps are normalized to UTC during analysis. Unknown extra columns are ignored.
+Optional columns are `surface_temp_c` (-80 to 120 C) and `wind_speed_m_s` (0 to 100 m/s). Empty optional values are allowed. A site's type and coordinates must remain stable between readings. A site may have at most one reading per normalized timestamp. The timestamp must include an offset; accepted timestamps are normalized to UTC during analysis. Unknown extra columns are ignored. CSV quoting is parsed in strict mode so malformed quoted records return a validation error.
 
 A sample file is available at `data/sample_readings.csv`. The bundled values are synthetic demonstration data, not field measurements, and must not be treated as evidence of actual local heat conditions.
 
@@ -61,7 +61,7 @@ Analyse the sample data:
 python main.py analyze data/sample_readings.csv --output-dir reports
 ```
 
-Use one exact site as the reference baseline:
+Use one exact rural/reference site as the reference baseline:
 
 ```bash
 python main.py analyze data/sample_readings.csv --output-dir reports --reference-site-id rural-reference
@@ -71,7 +71,7 @@ The analysis command writes:
 
 - `enriched_readings.csv`: each input reading with heat index, screening band, surface-minus-air difference, and matched UHI delta.
 - `site_summary.csv`: reading counts and mean/maximum temperature metrics per site.
-- `summary.json`: dataset-wide metrics, screening counts, and method notes.
+- `summary.json`: dataset-wide metrics, screening counts, reference-site IDs, matched/unmatched urban-reading counts, matched timestamp count, UHI coverage percentage, and method notes.
 
 The output directory is created when needed. Existing files with these three report names are atomically replaced by a new run; copy any reports you need before rerunning.
 
@@ -85,14 +85,14 @@ cmake --build build --parallel
 ./build/utens-heat-index --air-temp-c 38 --humidity-pct 60
 ```
 
-On Windows, run `build\\utens-heat-index.exe` after building. Use `--help` for command syntax. Invalid, non-finite, or out-of-range inputs return a non-zero exit code. Successful output is one JSON object on standard output.
+On Windows, run `build/utens-heat-index.exe` after building. Use `--help` for command syntax. Invalid, non-finite, or out-of-range inputs return a non-zero exit code. Successful output is one JSON object on standard output.
 
 ## Configuration
 
 The following optional process environment variables set defaults for the Python CLI:
 
 - `UTENS_OUTPUT_DIR`: default report directory; defaults to `reports`.
-- `UTENS_REFERENCE_SITE_ID`: exact site ID used as the UHI reference. When omitted, observations with `site_type` `rural` or `reference` form the baseline.
+- `UTENS_REFERENCE_SITE_ID`: exact site ID used as the UHI reference. The selected site must have site_type rural or reference. When omitted, all observations with either type form the baseline.
 
 `.env.example` lists these variables for reference. UTENS does not parse `.env` files automatically; export variables in your shell or CI environment. Explicit command-line options take precedence.
 
@@ -137,7 +137,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The GitHub Actions workflow runs the Python tests, validates and analyses sample data, and builds/tests the C++ calculator on pushes and pull requests to `main`.
+The GitHub Actions workflow runs the Python tests, validates and analyses sample data, and builds/tests the C++ calculator on pushes and pull requests to main. The current suite includes 28 Python tests and 5 CTest checks.
 
 ## Deployment
 
@@ -157,7 +157,7 @@ UTENS is a local/CI data-processing application. The repository contains no web 
 - **Timestamp timezone error:** add `Z` or an explicit UTC offset such as `+05:30`.
 - **Duplicate observation:** remove or reconcile duplicate rows for the same site and timestamp.
 - **Site metadata changes:** use a consistent site ID, site type, and coordinate pair for each physical site.
-- **No UHI values:** include `rural` or `reference` readings at the same timestamps as urban readings, or pass `--reference-site-id`.
+- **No UHI values:** include rural or reference readings at the same timestamps as urban readings, or pass --reference-site-id for one rural/reference site. UTENS does not interpolate between timestamps.
 - **CMake/compiler error:** confirm CMake 3.20+ and a working C++17 compiler are installed.
 - **Python command not found:** install Python 3.10+ and ensure it is available on your shell PATH.
 

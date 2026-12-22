@@ -10,23 +10,28 @@
 
 ## Completed
 
-- [x] Defined project scope and milestones in PLAN.md.
 - [x] Implemented a standard-library Python CLI for CSV validation, heat-index screening, timestamp-matched urban/reference comparison, and report generation.
-- [x] Implemented a C++17 standalone heat-index calculator with range and argument validation.
+- [x] Implemented a C++17 standalone heat-index calculator with range, argument, and duplicate-option validation.
 - [x] Added synthetic illustrative sample observations (not field measurements) and automated tests.
+- [x] Added strict CSV parsing with readable malformed-quoting errors.
+- [x] Prevented urban/suburban sites from being selected as UHI reference sites.
+- [x] Added explicit reference-site identities and matched/unmatched UHI coverage metrics to the JSON summary.
 - [x] Added GitHub Actions CI for Python tests, sample-data commands, C++ build, and CTest.
-- [x] Documented setup, schema, usage, configuration, architecture, deployment constraints, and troubleshooting.
-- [x] Python tests: 16 passed with warnings treated as errors.
-- [x] Sample CSV: 6 readings across 3 sites validated and analysed; mean matched UHI delta was 5.000 C.
-- [x] Generated all three reports and parsed the JSON summary.
-- [x] C++ build with compiler warnings enabled and 3 CTest checks passed in a clean build directory.
-- [x] Pushed the implementation and documentation to main in Conventional Commit units.
-- [x] GitHub Actions run 51082242057 passed both Python and C++ jobs.
-- [x] Follow-up GitHub Actions run 51082512963 passed both jobs after the verification record was updated.
-- [x] GitHub Actions run 51082666890 passed both jobs on the next progress update.
-- [x] Confirmed the backup-before-agent branch still points to the starting commit.
+- [x] Updated README, PLAN, CHANGELOG, .env.example, and .gitignore.
+- [x] Python test suite: 28 tests passed with warnings treated as errors in GitHub Actions run 51084600158.
+- [x] C++ suite: 5 CTest checks passed in GitHub Actions run 51084600158.
+- [x] Sample CSV: 6 readings across 3 sites validated and analysed; mean matched UHI delta was 5.000 C (synthetic data only).
+- [x] Confirmed backup-before-agent remains at the original starting commit.
+- [ ] Create a Git backup/release tag (tag creation is not available through the connected GitHub toolset).
 
-## Pushed commits
+## Latest code commits
+
+- a5441e9 fix: harden CSV parsing and reference-site validation
+- c765830 test: cover malformed input and reference safeguards
+- 4269de2 fix: reject duplicate calculator options
+- ebf3bbc test: cover C++ calculator argument edge cases
+
+## Previous delivery commits
 
 - 50f5feb feat: implement urban thermal analysis CLI
 - 630603c test: add thermal analysis coverage and sample dataset
@@ -34,12 +39,13 @@
 - 175dc76 ci: add continuous checks and project documentation
 - e97d9a0 docs: record verification results and remaining blockers
 - d304b50 docs: record final CI verification status
+- d67de65 docs: clarify synthetic data and final verification status
 
-## Remaining blockers
+## Remaining environmental limitations
 
-- [ ] Fresh remote clone verification. A fresh git clone from this execution environment failed because DNS resolution for github.com is unavailable. A clean-directory verification using the staged source tree passed.
-- [ ] Create a release tag. The connected GitHub operations support branch ref updates but do not expose tag creation.
-- No deployment target was present in the starter repository; there is no web app or hosted endpoint to deploy.
+- A local fresh git clone cannot complete in this execution environment because DNS resolution for github.com is unavailable. GitHub Actions performs a fresh runner checkout and executes the current source, build, and test commands successfully.
+- The GitHub connection exposes commit, tree, and branch-ref updates but has no create-tag or create-release operation. The backup branch preserves the original commit, but Git tags/releases remain uncreated.
+- No deployable service or hosting configuration exists; UTENS is a local/CI CSV analysis CLI. No deployment was appropriate without expanding the project's purpose or creating service costs.
 
 ## Decisions
 
