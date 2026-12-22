@@ -19,8 +19,8 @@
 - [x] Added raw-input SHA-256 fingerprint and byte size to analysis reports.
 - [x] Added GitHub Actions CI for Python tests, sample-data commands, C++ build, and CTest.
 - [x] Updated README, PLAN, CHANGELOG, .env.example, and .gitignore.
-- [x] Python test suite: 28 tests passed with warnings treated as errors in GitHub Actions runs 51084600158 and 51085157199.
-- [x] C++ suite: 5 CTest checks passed in GitHub Actions run 51084600158 and follow-up run 51085157199.
+- [x] Python test suite: 28 tests passed with warnings treated as errors in GitHub Actions runs 51084600158, 51085157199, and 51085362153.
+- [x] C++ suite: 5 CTest checks passed in GitHub Actions runs 51084600158, 51085157199, and 51085362153.
 - [x] Sample CSV: 6 readings across 3 sites validated and analysed; mean matched UHI delta was 5.000 C (synthetic data only).
 - [x] Confirmed backup-before-agent remains at the original starting commit.
 - [ ] Create a Git backup/release tag (tag creation is not available through the connected GitHub toolset).
@@ -34,6 +34,7 @@
 - 13b5d02 feat: add source dataset fingerprint to reports
 - bb0dd6c test: verify report dataset fingerprint
 - 50b1e54 test: make input fingerprint assertion platform independent
+- 5da7373 docs: document input fingerprint and final 1.0.1 verification
 
 ## Previous delivery commits
 
