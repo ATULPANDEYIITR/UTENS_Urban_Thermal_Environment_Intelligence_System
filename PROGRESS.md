@@ -3,57 +3,53 @@
 ## Starting state
 
 - Original default branch: main.
-- Starting commit: 54fad0abbb312443551fb3fdcf8c56236b8951ea (Initialize project structure).
-- Original project contained only a placeholder Python script, placeholder C++ program, minimal CMake file, minimal README, and basic ignore rules.
-- Baseline Python execution and CMake/C++ build succeeded; no tests or CI existed.
-- Created backup branch backup-before-agent at the starting commit. The connected GitHub operations do not expose tag creation, so the requested same-name Git tag could not be created.
+- Original baseline commit: 54fad0abbb312443551fb3fdcf8c56236b8951ea.
+- Original project was a placeholder CLI/C++ starter with no tests or CI.
+- Backup branch backup-before-agent remains pinned to the original commit.
 
-## Completed
+## Completed in the 2.0.0 implementation
 
-- [x] Implemented a standard-library Python CLI for CSV validation, heat-index screening, timestamp-matched urban/reference comparison, and report generation.
-- [x] Implemented a C++17 standalone heat-index calculator with range, argument, and duplicate-option validation.
-- [x] Added synthetic illustrative sample observations (not field measurements) and automated tests.
-- [x] Added strict CSV parsing with readable malformed-quoting errors.
-- [x] Prevented urban/suburban sites from being selected as UHI reference sites.
-- [x] Added explicit reference-site identities and matched/unmatched UHI coverage metrics to the JSON summary.
-- [x] Added raw-input SHA-256 fingerprint and byte size to analysis reports.
-- [x] Added GitHub Actions CI for Python tests, sample-data commands, C++ build, and CTest.
-- [x] Updated README, PLAN, CHANGELOG, .env.example, and .gitignore.
-- [x] Python test suite: 28 tests passed with warnings treated as errors in GitHub Actions runs 51084600158, 51085157199, and 51085362153.
-- [x] C++ suite: 5 CTest checks passed in GitHub Actions runs 51084600158, 51085157199, and 51085362153.
-- [x] Sample CSV: 6 readings across 3 sites validated and analysed; mean matched UHI delta was 5.000 C (synthetic data only).
-- [x] Confirmed backup-before-agent remains at the original starting commit.
-- [ ] Create a Git backup/release tag (tag creation is not available through the connected GitHub toolset).
+- [x] Extracted shared heat-index calculation into utens_thermal.py; CLI remains independently usable.
+- [x] Added FastAPI sensor registry and measurement-ingestion API.
+- [x] Added API-key authentication with constant-time comparison and fail-closed behavior when a strong key is not configured.
+- [x] Added sensor registration, activation/deactivation, measurement validation, UTC normalization, duplicate protection, and paginated history queries.
+- [x] Added SQLAlchemy sensor and reading models, SQLite local persistence, and PostgreSQL via Psycopg 3.
+- [x] Added Alembic initial database migration.
+- [x] Added 16 API tests for authentication, persistence, validation, duplicate detection, sensor status, and query paging.
+- [x] Added GitHub Actions jobs for CLI/API tests on SQLite, PostgreSQL 18 integration tests, and C++ tests.
+- [x] Added pinned runtime/test dependencies, environment configuration, and ignored local database files.
+- [x] Updated README, PLAN, CHANGELOG, and PROGRESS documentation for version 2.0.0.
 
-## Latest code commits
+## Current commits
 
-- a5441e9 fix: harden CSV parsing and reference-site validation
-- c765830 test: cover malformed input and reference safeguards
-- 4269de2 fix: reject duplicate calculator options
-- ebf3bbc test: cover C++ calculator argument edge cases
-- 13b5d02 feat: add source dataset fingerprint to reports
-- bb0dd6c test: verify report dataset fingerprint
-- 50b1e54 test: make input fingerprint assertion platform independent
-- 5da7373 docs: document input fingerprint and final 1.0.1 verification
+- 497ee91 refactor: share thermal calculations across CLI and API
+- b66df06 feat: add authenticated sensor ingestion API and database
+- 2a40743 ci: test API against SQLite and PostgreSQL
+- e02572d docs: add API database and security environment settings
+- 987b55c chore: ignore local sensor database files
+- d64e443 docs: add sensor API setup and operational documentation
+- 69a5915 docs: add 2.0.0 API release notes
+- 4984127 docs: update delivery plan for sensor API milestone
 
-## Previous delivery commits
+## Verification status
 
-- 50f5feb feat: implement urban thermal analysis CLI
-- 630603c test: add thermal analysis coverage and sample dataset
-- 4d1a1c8 build: add validated C++17 heat-index calculator
-- 175dc76 ci: add continuous checks and project documentation
-- e97d9a0 docs: record verification results and remaining blockers
-- d304b50 docs: record final CI verification status
-- d67de65 docs: clarify synthetic data and final verification status
+- Previous version 1.0.1: 28 Python tests and 5 CTest checks passed in GitHub Actions.
+- Version 2.0.0 adds 16 API tests to the existing 28 CLI/thermal tests.
+- CI run 51089059232 was triggered by the first API/CI/configuration commits. Its final result must be checked; later documentation commits trigger their own CI runs.
+- PostgreSQL 18 integration is configured but must be confirmed green before claiming verified PostgreSQL support.
+- API startup requires UTENS_API_KEY with at least 32 characters and alembic upgrade head against the configured database.
 
-## Remaining environmental limitations
+## Outstanding work and boundaries
 
-- A local fresh git clone cannot complete in this execution environment because DNS resolution for github.com is unavailable. GitHub Actions performs a fresh runner checkout and executes the current source, build, and test commands successfully.
-- The GitHub connection exposes commit, tree, and branch-ref updates but has no create-tag or create-release operation. The backup branch preserves the original commit, but Git tags/releases remain uncreated.
-- No deployable service or hosting configuration exists; UTENS is a local/CI CSV analysis CLI. No deployment was appropriate without expanding the project's purpose or creating service costs.
+- [ ] Verify current SQLite/API, PostgreSQL 18, and C++ CI jobs for the latest commit.
+- [ ] Fix any errors surfaced by CI and rerun all affected jobs.
+- [ ] Update this file with confirmed CI results.
+- [ ] Create Git backup/release tags. The connected GitHub toolset does not expose create-tag or create-release operations; the original commit remains protected by the backup branch.
+- Dashboard, map visualization, device-specific credentials, signed telemetry payloads, rate limiting, field sensor drivers, calibration workflows, forecasting, and hosted deployment are planned next stages, not claimed as implemented.
 
-## Decisions
+## Operational limits
 
-- No third-party runtime dependencies or paid services.
-- No live external weather feed is configured; the tool analyses supplied observations only.
-- No deployment infrastructure was introduced because that would expand the project's original scope.
+- The API accepts one reading per request; batch ingestion is not implemented.
+- A single shared API key protects all API v1 operations. It is a first operational control, not a complete untrusted-device identity system.
+- The API does not perform sensor calibration, detect sensor drift, fetch live external weather, or issue official heat alerts.
+- Use HTTPS, a secret manager, a least-privilege database role, backups, and proxy-level rate controls before network deployment.
