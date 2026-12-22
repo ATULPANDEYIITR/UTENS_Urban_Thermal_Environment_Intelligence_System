@@ -1,166 +1,313 @@
 # UTENS: Urban Thermal Environment Intelligence System
 
-UTENS is a reproducible command-line toolkit for analysing urban thermal observations. It validates timestamped site readings, calculates a NOAA-style heat-index screening estimate, compares urban air temperatures with rural/reference observations recorded at the same time, and writes CSV and JSON reports.
+UTENS is a local-first urban thermal observation toolkit with a validated CSV analysis CLI and an authenticated sensor-ingestion API. It calculates a NOAA-style heat-index screening estimate, compares urban air temperatures with rural/reference observations at matching timestamps, stores incoming sensor readings, and exports reproducible CSV/JSON reports.
 
-The main data workflow uses only the Python standard library. A separate C++17 executable provides a standalone heat-index calculator. UTENS analyses supplied observations; it does not claim to be a live sensor network, forecast, or official heat-warning service.
+The project provides two workflows:
+
+- **Analysis CLI:** standard-library Python for CSV validation, thermal calculations, UHI comparisons, and reports.
+- **Sensor API:** FastAPI service for registering sensors, receiving measurements, and querying stored observations. SQLite is the local default; PostgreSQL is supported.
+
+UTENS analyses supplied measurements. It is not a live weather forecast, official heat-warning service, or medical/occupational exposure assessment.
 
 ## Features
 
-- Strict CSV validation for timezone-aware timestamps, coordinate and measurement ranges, duplicate observations, and stable site metadata.
-- Heat-index estimates from air temperature and relative humidity, with five clearly named screening bands.
-- Urban heat-island (UHI) deltas against rural/reference observations at identical timestamps. Missing timestamps are not interpolated.
-- Three machine-readable outputs: enriched readings, per-site summary, and dataset summary.
-- Standalone C++17 heat-index calculator with input validation and JSON output.
-- Automated Python unit/integration/CLI tests, CTest checks, and GitHub Actions CI.
-- No runtime Python packages, external API credentials, paid services, or hosted backend.
+- Strict CSV validation for timestamps, coordinates, measurement ranges, duplicates, and stable site metadata.
+- Heat-index screening estimates and five broad screening bands.
+- Urban heat-island deltas against rural/reference readings at identical timestamps. No interpolation.
+- Enriched readings CSV, per-site summary CSV, and dataset summary JSON.
+- Source CSV SHA-256 fingerprint and input byte size in the summary.
+- Authenticated sensor registration and activation/deactivation.
+- Validated sensor measurement ingestion, UTC timestamp normalization, duplicate protection, and derived heat-index fields.
+- Paginated sensor and reading queries with time filters.
+- SQLite local persistence and PostgreSQL support through SQLAlchemy and Psycopg.
+- Alembic database schema migrations.
+- CLI, API, SQLite, PostgreSQL 18, and C++17 CI checks.
 
 ## Requirements
 
-- Python 3.10 or newer.
-- CMake 3.20 or newer and a C++17 compiler for the optional C++ calculator.
-- GitHub Actions is optional and runs checks on pushes and pull requests to `main`.
+- Python 3.11 or newer.
+- CMake 3.20+ and a C++17 compiler for the optional standalone calculator.
+- SQLite is included with supported Python builds.
+- PostgreSQL 10+ when using the PostgreSQL backend. CI integration tests use PostgreSQL 18.
 
-## Input CSV schema
+## Setup
+
+### Windows PowerShell
+
+From the repository root:
+
+~~~powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+~~~
+
+Generate an API key for the current shell. Do not commit this value:
+
+~~~powershell
+$env:UTENS_API_KEY = (python -c "import secrets; print(secrets.token_urlsafe(48))")
+~~~
+
+The default database is SQLite at ./var/utens.db. Apply the database migration, then start the API:
+
+~~~powershell
+alembic upgrade head
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8080
+~~~
+
+Open http://127.0.0.1:8080/docs for interactive API documentation.
+
+### Linux and macOS
+
+~~~bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+export UTENS_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+alembic upgrade head
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8080
+~~~
+
+The application does not load .env files automatically. Export variables in the process environment or configure them through your deployment secret manager.
+
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| UTENS_DATABASE_URL | sqlite:///./var/utens.db | SQLAlchemy database URL |
+| UTENS_API_KEY | Not set | Shared API key. Required for all /api/v1 endpoints; minimum 32 characters |
+| UTENS_MAX_PAGE_SIZE | 100 | Maximum page size, from 1 to 1000 |
+| UTENS_MAX_BODY_BYTES | 65536 | Maximum request body length, from 1024 to 1048576 bytes |
+| UTENS_OUTPUT_DIR | reports | Default CLI report directory |
+| UTENS_REFERENCE_SITE_ID | Not set | Optional exact rural/reference site for CSV UHI comparisons |
+
+.env.example lists all supported variables. It contains no usable credentials.
+
+### PostgreSQL
+
+Create the database and a least-privilege application role in PostgreSQL, then set the database URL in the application environment. Example format:
+
+~~~text
+postgresql+psycopg://utens_user:YOUR_PASSWORD@db-host:5432/utens
+~~~
+
+URL-encode reserved characters in credentials. Store passwords in a secret manager or protected process environment, not in source control. Apply schema changes before starting an application version that requires them:
+
+~~~bash
+alembic upgrade head
+~~~
+
+The default SQLite database is stored in var/utens.db. Back it up using a consistent database backup method. Do not copy a live SQLite database while it is being written.
+
+## Sensor API
+
+All /api/v1 endpoints require the X-API-Key header. The health and readiness endpoints are intentionally public.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /healthz | Process liveness |
+| GET | /readyz | Database readiness |
+| POST | /api/v1/sensors | Register a sensor |
+| GET | /api/v1/sensors | List registered sensors |
+| PATCH | /api/v1/sensors/{sensor_id} | Activate or deactivate a sensor |
+| POST | /api/v1/readings | Ingest one observation |
+| GET | /api/v1/readings | Query stored observations |
+
+### Register a sensor
+
+~~~http
+POST /api/v1/sensors
+X-API-Key: YOUR_API_KEY
+Content-Type: application/json
+~~~
+
+~~~json
+{
+  "sensor_id": "lucknow-roof-01",
+  "display_name": "Roof station 01",
+  "site_type": "urban",
+  "latitude": 26.8500,
+  "longitude": 80.9500
+}
+~~~
+
+Sensor IDs are 1-64 characters and may contain letters, digits, dot, underscore, colon, and hyphen. Site type must be urban, suburban, rural, or reference. Coordinates are validated. Sensor IDs are unique; attempting to register an existing ID returns HTTP 409.
+
+### Ingest a reading
+
+~~~http
+POST /api/v1/readings
+X-API-Key: YOUR_API_KEY
+Content-Type: application/json
+~~~
+
+~~~json
+{
+  "sensor_id": "lucknow-roof-01",
+  "observed_at": "2026-06-01T14:00:00+05:30",
+  "air_temp_c": 38.0,
+  "relative_humidity_pct": 60.0,
+  "surface_temp_c": 54.0,
+  "wind_speed_m_s": 1.5
+}
+~~~
+
+The sensor must already be registered and active. The server normalizes timestamps to UTC, calculates heat index and screening band, and stores the result. A sensor can submit only one reading at a given normalized timestamp. Duplicate readings return HTTP 409. Measurements outside supported ranges or timestamps without an offset return HTTP 422.
+
+The API accepts one reading per request in this version. Device authentication uses a shared API key; per-device credentials, signed payloads, and bulk ingestion are future hardening work.
+
+### Query readings
+
+~~~text
+GET /api/v1/readings?sensor_id=lucknow-roof-01&since=2026-06-01T00:00:00Z&until=2026-06-02T00:00:00Z&limit=100&offset=0
+~~~
+
+Add X-API-Key to the request. Results are ordered newest first. Limit is bounded by UTENS_MAX_PAGE_SIZE; offset must be non-negative. Time filters must include a timezone offset. The response includes total and the requested page.
+
+### Sensor activation
+
+Send PATCH /api/v1/sensors/lucknow-roof-01 with JSON body {"is_active": false} to stop further ingestion without deleting its history. Reactivate it with {"is_active": true}.
+
+## CSV analysis CLI
+
+The CSV workflow remains independently usable.
 
 Required columns:
 
 | Column | Meaning | Accepted values |
 |---|---|---|
-| `timestamp` | Observation time | ISO 8601 with timezone, such as `2026-06-01T14:00:00+05:30` |
-| `site_id` | Stable sensor/site identifier | Non-empty text |
-| `site_type` | Site classification | `urban`, `suburban`, `rural`, or `reference` |
-| `latitude` | Latitude in decimal degrees | -90 to 90 |
-| `longitude` | Longitude in decimal degrees | -180 to 180 |
-| `air_temp_c` | Air temperature in Celsius | -80 to 80 |
-| `relative_humidity_pct` | Relative humidity percentage | 0 to 100 |
+| timestamp | Observation time | ISO 8601 with timezone, e.g. 2026-06-01T14:00:00+05:30 |
+| site_id | Stable sensor/site identifier | Non-empty text |
+| site_type | Site classification | urban, suburban, rural, or reference |
+| latitude | Latitude in decimal degrees | -90 to 90 |
+| longitude | Longitude in decimal degrees | -180 to 180 |
+| air_temp_c | Air temperature in Celsius | -80 to 80 |
+| relative_humidity_pct | Relative humidity percentage | 0 to 100 |
 
-Optional columns are `surface_temp_c` (-80 to 120 C) and `wind_speed_m_s` (0 to 100 m/s). Empty optional values are allowed. A site's type and coordinates must remain stable between readings. A site may have at most one reading per normalized timestamp. The timestamp must include an offset; accepted timestamps are normalized to UTC during analysis. Unknown extra columns are ignored. CSV quoting is parsed in strict mode so malformed quoted records return a validation error.
+Optional columns are surface_temp_c (-80 to 120 C) and wind_speed_m_s (0 to 100 m/s). Empty optional values are allowed. A site's type and coordinates must remain stable between readings. A site may have at most one reading per normalized timestamp. CSV parsing is strict; unknown extra columns are ignored.
 
-A sample file is available at `data/sample_readings.csv`. The bundled values are synthetic demonstration data, not field measurements, and must not be treated as evidence of actual local heat conditions.
+A sample file is available at data/sample_readings.csv. Its values are synthetic demonstration data, not field measurements.
 
-## Setup
+Validate an input file:
 
-No package installation is required. From the repository root:
-
-```bash
-python --version
-python main.py --version
-```
-
-## Usage
-
-Validate an input file without generating reports:
-
-```bash
+~~~bash
 python main.py validate data/sample_readings.csv
-```
+~~~
 
 Analyse the sample data:
 
-```bash
+~~~bash
 python main.py analyze data/sample_readings.csv --output-dir reports
-```
+~~~
 
-Use one exact rural/reference site as the reference baseline:
+Use one exact rural/reference site as the UHI baseline:
 
-```bash
+~~~bash
 python main.py analyze data/sample_readings.csv --output-dir reports --reference-site-id rural-reference
-```
+~~~
 
 The analysis command writes:
+- enriched_readings.csv: each observation with heat index, screening band, surface-minus-air difference, and matched UHI delta.
+- site_summary.csv: reading counts and mean/maximum temperature metrics per site.
+- summary.json: dataset metrics, screening counts, reference-site IDs, UHI coverage, source CSV SHA-256, input byte size, and method notes.
 
-- `enriched_readings.csv`: each input reading with heat index, screening band, surface-minus-air difference, and matched UHI delta.
-- `site_summary.csv`: reading counts and mean/maximum temperature metrics per site.
-- `summary.json`: dataset-wide metrics, screening counts, reference-site IDs, matched/unmatched urban-reading counts, matched timestamp count, UHI coverage percentage, the input file SHA-256 fingerprint, input byte size, and method notes.
-
-The output directory is created when needed. Existing files with these three report names are atomically replaced by a new run; copy any reports you need before rerunning. The SHA-256 value is calculated from the raw input bytes, so the report can be tied to the exact CSV content without storing its local path.
+Existing report files are atomically replaced by a new run.
 
 ## C++ calculator
 
-Build and run the standalone calculator:
-
-```bash
+~~~bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --parallel
 ./build/utens-heat-index --air-temp-c 38 --humidity-pct 60
-```
+~~~
 
-On Windows, run `build/utens-heat-index.exe` after building. Use `--help` for command syntax. Invalid, non-finite, or out-of-range inputs return a non-zero exit code. Successful output is one JSON object on standard output.
-
-## Configuration
-
-The following optional process environment variables set defaults for the Python CLI:
-
-- `UTENS_OUTPUT_DIR`: default report directory; defaults to `reports`.
-- `UTENS_REFERENCE_SITE_ID`: exact site ID used as the UHI reference. The selected site must have site_type rural or reference. When omitted, all observations with either type form the baseline.
-
-`.env.example` lists these variables for reference. UTENS does not parse `.env` files automatically; export variables in your shell or CI environment. Explicit command-line options take precedence.
+On Windows, run build/utens-heat-index.exe after building. Use --help for command syntax. Invalid, non-finite, duplicate, or out-of-range inputs return a non-zero exit code. Successful output is one JSON object.
 
 ## Architecture
 
-```text
+~~~text
 main.py
-  ├── CSV schema and input validation
-  ├── heat-index calculation and screening bands
-  ├── timestamp-matched urban/reference comparison
-  └── atomic CSV and JSON report writers
-
+  └── CSV validation, analysis orchestration, and report generation
+utens_thermal.py
+  └── Shared heat-index and heat-risk calculations
+api/
+  ├── config.py       Runtime settings
+  ├── database.py     SQLAlchemy engine and sessions
+  ├── models.py       Sensor and observation tables
+  ├── schemas.py      API input/output validation
+  └── main.py         Authenticated FastAPI routes
+migrations/
+  └── versions/       Alembic schema history
 main.cpp
   └── C++17 standalone heat-index calculator
-
-tests/test_utens.py
-  └── Python unit, integration, and CLI tests
-```
-
-The Python application is intentionally a single-file standard-library CLI to keep installation and maintenance simple. `main.cpp` is an independent calculator rather than a native extension or dependency of the Python workflow.
+tests/
+  ├── test_utens.py   CSV, thermal, and CLI tests
+  └── test_api.py     API, persistence, auth, and validation tests
+~~~
 
 ## Tests and CI
 
-Run the Python unit, integration, and command-line tests:
+Install dependencies first, then run:
 
-```bash
-python -m unittest discover -s tests -v
-```
+~~~bash
+python -W error -m unittest discover -s tests -v
+~~~
 
-Run the sample validation and analysis:
+Run schema migrations and sample CLI commands:
 
-```bash
+~~~bash
+alembic upgrade head
 python main.py validate data/sample_readings.csv
 python main.py analyze data/sample_readings.csv --output-dir build/reports
-```
+~~~
 
-Run the C++ build and CTest suite:
+Run the C++ build and test suite:
 
-```bash
+~~~bash
 cmake -S . -B build
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-```
+~~~
 
-The GitHub Actions workflow runs the Python tests, validates and analyses sample data, and builds/tests the C++ calculator on pushes and pull requests to main. The current suite includes 28 Python tests and 5 CTest checks.
+GitHub Actions checks the CLI/API tests on SQLite, applies migrations, runs PostgreSQL 18 API integration tests, and builds/tests the C++ calculator.
 
-## Deployment
+## Deployment and security
 
-UTENS is a local/CI data-processing application. The repository contains no web server, cloud infrastructure, container configuration, or production hosting target, and the tool does not fetch live weather data. Run it on a controlled workstation or scheduled compute host with access to the observation CSV files. Store generated reports in an access-controlled location appropriate for the data. No credentials are required by the application. No hosted URL is applicable to this CLI project.
+UTENS is self-hosted. No cloud service or hosted URL is configured by this repository.
+
+- Keep the API bound to loopback unless it is placed behind a trusted reverse proxy.
+- Use HTTPS for network access. Do not send the shared API key over public plain HTTP.
+- Use a secret manager for UTENS_API_KEY and database credentials. Never commit real keys or passwords.
+- Use a dedicated database role with only the required table permissions.
+- Back up PostgreSQL or SQLite consistently and test restore procedures.
+- Run alembic upgrade head before starting a version that requires a new schema.
+- Configure request rate limiting and network allowlists at the reverse proxy/firewall. The application limits request-body size and page size but does not implement IP/device rate limiting.
+- The shared API key is a first operational control, not a complete device identity system. Use per-device credentials or signed payloads before connecting devices on an untrusted network.
 
 ## Method and limitations
 
 - Heat index is an estimate derived from air temperature and relative humidity. It does not account for direct solar load, clothing, workload, acclimatization, individual health, or every local microclimate factor.
-- Risk labels are broad screening bands, not government-issued heat alerts, occupational safety determinations, or medical advice. The thresholds approximate commonly used heat-index bands. Consult responsible meteorological and public-health authorities for operational decisions.
-- UHI delta is calculated as urban air temperature minus the mean rural/reference air temperature at exactly the same timestamp. If no reference reading exists at that timestamp, the delta is left blank rather than interpolated.
-- Surface temperature is kept separate from air temperature. It is not used as a substitute for air temperature in the heat-index calculation.
-- Results depend on sensor calibration, siting, timestamp quality, units, and representative reference locations. Validate source measurements before relying on outputs.
+- Risk labels are broad screening bands, not government-issued heat alerts, occupational safety determinations, or medical advice.
+- UHI delta is urban air temperature minus mean rural/reference air temperature at exactly the same timestamp. No interpolation is performed.
+- Surface temperature is kept separate from air temperature and is not substituted in the heat-index calculation.
+- Sensor readings are assumed to have correct units and timestamps. Field calibration, sensor drift detection, firmware/device identity, and live external weather integrations are not implemented yet.
+- Synthetic sample data must not be interpreted as actual local heat conditions.
 
 ## Troubleshooting
 
-- **Missing column:** check the required column names in the schema table. Column names are case-sensitive.
-- **Timestamp timezone error:** add `Z` or an explicit UTC offset such as `+05:30`.
-- **Duplicate observation:** remove or reconcile duplicate rows for the same site and timestamp.
-- **Site metadata changes:** use a consistent site ID, site type, and coordinate pair for each physical site.
-- **No UHI values:** include rural or reference readings at the same timestamps as urban readings, or pass --reference-site-id for one rural/reference site. UTENS does not interpolate between timestamps.
+- **API returns 503 for API-key configuration:** set UTENS_API_KEY to a random secret with at least 32 characters.
+- **API returns 401:** pass the correct X-API-Key header.
+- **API returns 503 for readiness:** confirm the database is reachable and the connection URL is correct.
+- **API reports missing tables:** run alembic upgrade head against the same UTENS_DATABASE_URL used by the API.
+- **Duplicate reading returns 409:** a reading for the same sensor and normalized timestamp already exists.
+- **Inactive sensor returns 409:** activate the sensor with the PATCH endpoint before ingesting readings.
+- **CSV timestamp timezone error:** add Z or an explicit UTC offset such as +05:30.
+- **No UHI values:** include rural/reference readings at the same timestamps as urban readings. UTENS does not interpolate.
 - **CMake/compiler error:** confirm CMake 3.20+ and a working C++17 compiler are installed.
-- **Python command not found:** install Python 3.10+ and ensure it is available on your shell PATH.
+- **Python command not found:** install Python 3.11+ and ensure it is available on PATH.
 
 ## Project records
 
-See [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), and [CHANGELOG.md](CHANGELOG.md) for scope, verification status, and release notes.
+See PLAN.md, PROGRESS.md, and CHANGELOG.md for scope, milestones, and release notes.
