@@ -83,8 +83,16 @@ int main(int argc, char* argv[]) {
             return 2;
         }
         if (option == "--air-temp-c") {
+            if (air_temp.has_value()) {
+                std::cerr << "Error: duplicate --air-temp-c option.\n";
+                return 2;
+            }
             air_temp = parsed;
         } else if (option == "--humidity-pct") {
+            if (humidity.has_value()) {
+                std::cerr << "Error: duplicate --humidity-pct option.\n";
+                return 2;
+            }
             humidity = parsed;
         } else {
             std::cerr << "Error: unknown option '" << option << "'.\n";
