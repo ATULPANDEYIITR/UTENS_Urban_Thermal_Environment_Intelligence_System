@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.0] - 2026-12-22
+
+### Added
+- Responsive browser operations dashboard served locally at /dashboard.
+- Sensor fleet table, registration and activation controls, observation entry, history filters, coordinate plotting, and heat-index trend chart.
+- Self-hosted Docker Compose deployment with PostgreSQL 18, persistent storage, non-root API container, loopback-only host binding, and health checks.
+- Docker CI configuration validation, API image build, and container runtime smoke tests.
+
+### Improved
+- Version aligned to 2.1.0 across the analysis CLI, shared thermal module, and API.
+- Dashboard does not persist the API key in browser storage and uses the authenticated same-origin API.
+- README covers dashboard and Docker Compose operation.
+
 ## [2.0.0] - 2026-12-22
 
 ### Added
@@ -13,10 +26,6 @@
 - CI schema-drift checks on SQLite and PostgreSQL 18.
 - 25 API integration tests, 53 total Python tests on SQLite, PostgreSQL 18 API integration, and 5 CTest checks.
 
-### Improved
-- Unified project version to 2.0.0.
-- Extended environment configuration and deployment/security documentation.
-
 ## [1.0.1] - 2026-12-22
 
 ### Improved
@@ -25,7 +34,7 @@
 - Summary JSON identifies reference sites, reports matched/unmatched urban readings and UHI coverage, and records the input CSV SHA-256 digest and byte size.
 - C++ CLI rejects duplicate options.
 - Expanded Python edge-case tests and CTest argument-validation checks.
-- Clarified synthetic sample-data status and reference-site configuration in documentation.
+- Clarified synthetic sample-data status and reference-site configuration.
 
 ## [1.0.0] - 2026-12-22
 
