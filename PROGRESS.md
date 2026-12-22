@@ -13,7 +13,7 @@
 - [x] Defined project scope and milestones in PLAN.md.
 - [x] Implemented a standard-library Python CLI for CSV validation, heat-index screening, timestamp-matched urban/reference comparison, and report generation.
 - [x] Implemented a C++17 standalone heat-index calculator with range and argument validation.
-- [x] Added representative sample observations and automated tests.
+- [x] Added synthetic illustrative sample observations (not field measurements) and automated tests.
 - [x] Added GitHub Actions CI for Python tests, sample-data commands, C++ build, and CTest.
 - [x] Documented setup, schema, usage, configuration, architecture, deployment constraints, and troubleshooting.
 - [x] Python tests: 16 passed with warnings treated as errors.
@@ -23,6 +23,7 @@
 - [x] Pushed the implementation and documentation to main in Conventional Commit units.
 - [x] GitHub Actions run 51082242057 passed both Python and C++ jobs.
 - [x] Follow-up GitHub Actions run 51082512963 passed both jobs after the verification record was updated.
+- [x] GitHub Actions run 51082666890 passed both jobs on the next progress update.
 - [x] Confirmed the backup-before-agent branch still points to the starting commit.
 
 ## Pushed commits
@@ -32,6 +33,7 @@
 - 4d1a1c8 build: add validated C++17 heat-index calculator
 - 175dc76 ci: add continuous checks and project documentation
 - e97d9a0 docs: record verification results and remaining blockers
+- d304b50 docs: record final CI verification status
 
 ## Remaining blockers
 

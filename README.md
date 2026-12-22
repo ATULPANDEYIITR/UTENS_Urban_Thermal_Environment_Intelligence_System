@@ -36,7 +36,7 @@ Required columns:
 
 Optional columns are `surface_temp_c` (-80 to 120 C) and `wind_speed_m_s` (0 to 100 m/s). Empty optional values are allowed. A site's type and coordinates must remain stable between readings. A site may have at most one reading per normalized timestamp. The timestamp must include an offset; accepted timestamps are normalized to UTC during analysis. Unknown extra columns are ignored.
 
-A sample file is available at `data/sample_readings.csv`.
+A sample file is available at `data/sample_readings.csv`. The bundled values are synthetic demonstration data, not field measurements, and must not be treated as evidence of actual local heat conditions.
 
 ## Setup
 
