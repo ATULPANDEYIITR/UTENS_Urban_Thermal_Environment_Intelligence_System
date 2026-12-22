@@ -6,6 +6,7 @@
     sensors: [],
     readings: [],
     totalReadings: 0,
+    heatSurface: null,
   };
 
   const byId = (id) => document.getElementById(id);
@@ -280,6 +281,138 @@
     renderMapLegend();
   }
 
+  function heatSurfaceColor(value, minimum, maximum) {
+    const span = Math.max(0.001, maximum - minimum);
+    const ratio = Math.max(0, Math.min(1, (value - minimum) / span));
+    const low = [49, 124, 214];
+    const middle = [244, 190, 90];
+    const high = [226, 75, 82];
+    const first = ratio < 0.5 ? low : middle;
+    const second = ratio < 0.5 ? middle : high;
+    const local = ratio < 0.5 ? ratio * 2 : (ratio - 0.5) * 2;
+    const channel = (index) => Math.round(first[index] + (second[index] - first[index]) * local);
+    return "rgb(" + channel(0) + "," + channel(1) + "," + channel(2) + ")";
+  }
+
+  function drawHeatSurface() {
+    const canvas = byId("heat-surface");
+    drawCanvas(canvas, (ctx, width, height) => {
+      const result = state.heatSurface;
+      if (!result || !result.surface) {
+        ctx.fillStyle = "#9eacc3";
+        ctx.font = "12px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("Build a surface when at least three active sensors have recent readings.", width / 2, height / 2);
+        return;
+      }
+      const surface = result.surface;
+      const grid = surface.grid_heat_index_c || [];
+      if (!grid.length || !grid[0].length) {
+        ctx.fillStyle = "#9eacc3";
+        ctx.font = "12px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("No interpolated grid was returned.", width / 2, height / 2);
+        return;
+      }
+      const rows = grid.length;
+      const columns = grid[0].length;
+      const cellWidth = width / columns;
+      const cellHeight = height / rows;
+      for (let row = 0; row < rows; row += 1) {
+        for (let column = 0; column < columns; column += 1) {
+          ctx.fillStyle = heatSurfaceColor(
+            Number(grid[row][column]),
+            Number(surface.min_heat_index_c),
+            Number(surface.max_heat_index_c),
+          );
+          ctx.fillRect(column * cellWidth, row * cellHeight, cellWidth + 1, cellHeight + 1);
+        }
+      }
+      ctx.strokeStyle = "rgba(9, 16, 32, .25)";
+      ctx.lineWidth = 0.7;
+      for (let row = 0; row <= rows; row += 1) {
+        const y = row * cellHeight;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+      for (let column = 0; column <= columns; column += 1) {
+        const x = column * cellWidth;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      const bounds = surface.bounds;
+      const latSpan = Number(bounds.max_latitude) - Number(bounds.min_latitude);
+      const lonSpan = Number(bounds.max_longitude) - Number(bounds.min_longitude);
+      if (latSpan > 0 && lonSpan > 0) {
+        for (const source of result.sources || []) {
+          const x = ((Number(source.longitude) - Number(bounds.min_longitude)) / lonSpan) * width;
+          const y = ((Number(bounds.max_latitude) - Number(source.latitude)) / latSpan) * height;
+          ctx.fillStyle = "#07101e";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = "rgba(7, 16, 30, .78)";
+      ctx.fillRect(8, 8, 152, 24);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "11px system-ui";
+      ctx.textAlign = "left";
+      ctx.fillText(
+        Number(surface.min_heat_index_c).toFixed(1) + "°C to " +
+        Number(surface.max_heat_index_c).toFixed(1) + "°C",
+        16,
+        24,
+      );
+    });
+  }
+
+  async function loadHeatSurface() {
+    const note = byId("heat-surface-note");
+    const requestedTime = byId("heatmap-at").value;
+    const fallbackTime = state.readings.length ? state.readings[0].observed_at : "";
+    const date = new Date(requestedTime || fallbackTime);
+    if (!fallbackTime && !requestedTime) {
+      state.heatSurface = null;
+      note.textContent = "Load observations before requesting a spatial surface.";
+      drawHeatSurface();
+      return;
+    }
+    if (Number.isNaN(date.getTime())) {
+      note.textContent = "Enter a valid time for the spatial surface.";
+      return;
+    }
+    const parameters = new URLSearchParams({
+      at: date.toISOString(),
+      window_minutes: byId("heatmap-window").value,
+      resolution: "16",
+      power: "2",
+    });
+    note.textContent = "Calculating inverse-distance-weighted surface…";
+    try {
+      const result = await apiRequest("/api/v1/heatmap?" + parameters.toString());
+      state.heatSurface = result;
+      const min = Number(result.surface.min_heat_index_c).toFixed(1);
+      const max = Number(result.surface.max_heat_index_c).toFixed(1);
+      note.textContent =
+        result.source_count + " active sensors · " + result.window_minutes +
+        "-minute window · " + result.surface.resolution + "×" +
+        result.surface.resolution + " IDW grid · estimated range " +
+        min + "–" + max + "°C. Not a measured heat map.";
+    } catch (error) {
+      state.heatSurface = null;
+      note.textContent = "Spatial surface unavailable: " + error.message;
+    }
+    drawHeatSurface();
+  }
+
   function drawHeatChart() {
     const canvas = byId("heat-chart");
     drawCanvas(canvas, (ctx, width, height) => {
@@ -352,6 +485,7 @@
     renderStats();
     drawCoordinatePlot();
     drawHeatChart();
+    await loadHeatSurface();
     setConnected(true);
     setStatus("Connected. Dashboard data is current.", "success");
   }
@@ -439,6 +573,10 @@
     }
   });
 
+  byId("heatmap-button").addEventListener("click", async () => {
+    await loadHeatSurface();
+  });
+
   byId("history-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const params = new URLSearchParams({ limit: "100" });
@@ -471,8 +609,10 @@
   window.addEventListener("resize", () => {
     drawCoordinatePlot();
     drawHeatChart();
+    drawHeatSurface();
   });
 
   drawCoordinatePlot();
   drawHeatChart();
+  drawHeatSurface();
 })();
