@@ -31,6 +31,8 @@ jobs:
         run: alembic upgrade head
       - name: Check database migration drift
         run: alembic check
+      - name: Check dashboard JavaScript syntax
+        run: node --check web/dashboard.js
       - name: Run unit, integration, and API tests
         run: python -W error -m unittest discover -s tests -v
       - name: Validate sample dataset
