@@ -7,33 +7,46 @@
 - Original project was a placeholder CLI/C++ starter with no tests or CI.
 - Backup branch backup-before-agent remains pinned to the original commit.
 
-## Completed in the 2.0.0 implementation
+## Completed in version 2.1.0
 
-- [x] Extracted shared heat-index calculation into utens_thermal.py; the CSV CLI remains independently usable.
-- [x] Added authenticated FastAPI sensor registration, activation/deactivation, observation ingestion, and historical query endpoints.
-- [x] Added API-key authentication with constant-time comparison and fail-closed behavior when a strong key is not configured.
-- [x] Added sensor ID, coordinate, site type, measurement, timestamp, and payload-size validation.
-- [x] Normalized observed timestamps to UTC and prevented duplicate readings per sensor/timestamp.
-- [x] Added SQLAlchemy sensor/reading models, SQLite local persistence, and PostgreSQL support via Psycopg 3.
-- [x] Added Alembic initial schema migration, revision template, and automatic creation of the SQLite database parent directory.
-- [x] Made readiness verify the sensor schema, not merely database connectivity.
-- [x] Added 25 API tests covering authentication, persistence, validation, duplicates, status changes, paging, missing schema, missing API key, oversized requests, and atomic bulk ingestion.
-- [x] Added atomic bulk ingestion for up to 100 observations per request, with all-or-nothing transaction behavior.
-- [x] Added CI jobs for SQLite CLI/API tests, PostgreSQL 18 API integration, and C++17 build/tests.
-- [x] Added Alembic migration-drift checks on SQLite and PostgreSQL.
-- [x] Added pinned API dependencies, environment configuration, and ignored local database files.
-- [x] Updated README, PLAN, CHANGELOG, and PROGRESS for 2.0.0.
+- [x] Retained the independent CSV analysis CLI and C++17 calculator.
+- [x] Added authenticated FastAPI sensor registration, activation/deactivation, single and bulk observation ingestion, and history queries.
+- [x] Added SQLAlchemy persistence with SQLite and PostgreSQL 18 support, Alembic schema migrations, and migration-drift checks.
+- [x] Added API-key authentication with constant-time comparison and fail-closed configuration.
+- [x] Added strict validation for sensor IDs, coordinates, measurements, timestamps, page limits, request-body size, and batch size.
+- [x] Normalized timestamps to UTC and prevented duplicate observations per sensor/timestamp.
+- [x] Added atomic bulk ingestion for up to 100 readings; full-batch rollback on validation or database conflict.
+- [x] Added a responsive browser dashboard at /dashboard with registration, sensor status, observation entry, history filters, coordinate plotting, and heat-index trend.
+- [x] Dashboard keeps the API key in page memory only; no browser storage or cookie persistence is used.
+- [x] Added Dockerfile and Docker Compose stack with PostgreSQL 18, persistent volume, non-root API container, database health dependency, and loopback-only API port.
+- [x] Added Docker CI for Compose configuration, API image build, container startup, readiness, dashboard, and authentication smoke tests.
+- [x] Added documentation for dashboard and self-hosted container operation.
 
-## Latest verification
+## Latest verified CI
 
-- GitHub Actions run 51090807462 passed all three jobs.
-- GitHub Actions run 51091523399 passed all three jobs after bulk ingestion was added.
-- SQLite job: 53 Python tests passed (28 CLI/analysis and 25 API tests), database migration applied, Alembic drift check passed, sample CSV validated and analysed.
-- PostgreSQL 18 job: 25 API integration tests passed, migration applied, Alembic drift check passed.
-- C++17 job: build and all 5 CTest checks passed.
-- GitHub Actions performed fresh runner checkouts of the repository and tested the committed source.
+- GitHub Actions run 51094390029 passed all four jobs on version 2.1.0.
+- SQLite: 55 Python tests passed (28 CLI/analysis and 27 API tests); migration applied, Alembic drift check passed, JavaScript syntax passed, sample validation and analysis passed.
+- PostgreSQL 18: 27 API tests passed; migration and Alembic drift check passed.
+- C++17: build and all 5 CTest checks passed.
+- Docker: Compose configuration passed; API image built; containers started; readiness, dashboard delivery, unauthenticated 401, and authenticated sensor listing smoke checks passed; containers and disposable CI volume were removed.
+- GitHub Actions checked out the repository on fresh runners for all CI jobs.
 
-## Key 2.0 commits
+## Key implementation commits
+
+- 9002000 feat: add responsive local operations dashboard assets
+- 2119765 ci: validate dashboard JavaScript syntax
+- b8c4856 build: add self-hosted Docker Compose deployment
+- 38616ee ci: validate Docker Compose and build API image
+- 336d3f0 test: correct dashboard heading assertion
+- 676f635 fix: correct Compose environment interpolation
+- 0595bf9 ci: smoke-test Docker API startup and dashboard
+- e7a2937 chore: bump analysis CLI version to 2.1.0
+- 70419dd chore: bump thermal module version to 2.1.0
+- 0de5066 chore: bump API version to 2.1.0
+- cc6e0de test: assert analysis version 2.1.0
+- 6464836 test: assert API OpenAPI version
+
+## Earlier implementation
 
 - 497ee91 refactor: share thermal calculations across CLI and API
 - b66df06 feat: add authenticated sensor ingestion API and database
@@ -41,36 +54,27 @@
 - 5ca2c70 fix: create SQLite parent directory before migrations
 - 124e9f5 fix: align PostgreSQL test URL with service database
 - 273848b test: use HTTPX ASGI transport without deprecated TestClient
-- 0efa521 fix: align PostgreSQL integration test database URL
 - 3038d22 fix: readiness checks sensor schema
 - 9bb4f84 fix: align sensor default with database migration
 - ace5e96 build: add Alembic migration template
 - 14c5273 ci: detect database schema drift after migrations
 - 92e35c3 test: cover API fail-closed readiness and body limits
-- fdd0086 feat: define bounded bulk reading schemas
-- 0db0e7b feat: add atomic bulk sensor observation ingestion
 - bdccea9 test: cover atomic bulk sensor ingestion
-
-## Earlier 1.0 commits
-
 - 50f5feb feat: implement urban thermal analysis CLI
 - 630603c test: add thermal analysis coverage and sample dataset
 - 4d1a1c8 build: add validated C++17 heat-index calculator
 - 175dc76 ci: add continuous checks and project documentation
-- e97d9a0 docs: record verification results and remaining blockers
-- d304b50 docs: record final CI verification status
-- d67de65 docs: clarify sample data and final verification status
 
 ## Remaining items
 
-- [ ] Create the requested backup/release Git tags. The connected GitHub toolset has no tag or release creation operation. The original state is still protected by the backup-before-agent branch.
-- [ ] A local fresh git clone is still blocked by DNS in this execution environment. GitHub Actions independently performed fresh repository checkouts.
-- Dashboard, geospatial thermal maps, per-device credentials, signed telemetry payloads, rate limiting, real sensor drivers, calibration/drift monitoring, forecasting, and hosted deployment remain later milestones.
+- [ ] Create backup/release Git tags. The connected GitHub toolset does not expose tag or release creation. The original initial commit remains protected by backup-before-agent.
+- [ ] A local fresh git clone remains blocked by DNS in this execution environment. GitHub Actions performed fresh repository checkouts and verified the working tree.
+- Future M5: basemap-backed geospatial visualization, spatial interpolation, per-device identity/signatures, rate limiting, real sensor drivers, calibration/drift monitoring, forecasting, and an optional secured hosted deployment.
 
 ## Operational limits
 
-- The API currently accepts one reading per request; bulk ingestion is not implemented.
-- A shared API key protects all API v1 endpoints. It is a first operational control, not a complete untrusted-device identity system.
+- No physical sensor has been connected and no field measurement dataset has been supplied. The sample observations remain synthetic.
+- The API accepts one or up to 100 readings per request. The current API uses a shared key rather than per-device credentials or signed telemetry.
+- The coordinate plot is a relative latitude/longitude plot, not a basemap or interpolated heat surface.
 - The API does not calibrate sensors, detect drift, fetch live external weather, or issue official heat alerts.
-- Bind to loopback for local use. Network deployment requires HTTPS, a trusted reverse proxy, managed secrets, a least-privilege database role, backups, and rate limiting.
-- The bundled sample dataset is synthetic and must not be interpreted as actual local field measurements.
+- Compose binds the API to 127.0.0.1 by default. Public network deployment needs HTTPS, a trusted reverse proxy, managed secrets, least-privilege database permissions, backups, and rate limiting.
