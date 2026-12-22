@@ -43,3 +43,6 @@ Makefile
 
 # Logs
 *.log
+
+# Local API database and runtime state
+/var/
