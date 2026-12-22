@@ -1,6 +1,6 @@
 # UTENS: Urban Thermal Environment Intelligence System
 
-UTENS is a local-first urban thermal observation toolkit with a validated CSV analysis CLI and an authenticated sensor-ingestion API. It calculates a NOAA-style heat-index screening estimate, compares urban air temperatures with rural/reference observations at matching timestamps, stores incoming sensor readings, and exports reproducible CSV/JSON reports.
+UTENS 2.1.0 is a local-first urban thermal observation toolkit with a validated CSV analysis CLI and an authenticated sensor-ingestion API. It calculates a NOAA-style heat-index screening estimate, compares urban air temperatures with rural/reference observations at matching timestamps, stores incoming sensor readings, and exports reproducible CSV/JSON reports.
 
 The project provides two workflows:
 
@@ -313,7 +313,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ~~~
 
-GitHub Actions checks the CLI/API tests on SQLite, applies migrations, checks for migration drift on SQLite and PostgreSQL 18, repeats the API tests against PostgreSQL 18, validates dashboard JavaScript syntax, builds the Docker image, validates Compose configuration, and builds/tests the C++ calculator. Current test totals are recorded in PROGRESS.md.
+GitHub Actions checks the CLI/API tests on SQLite, applies migrations, checks for migration drift on SQLite and PostgreSQL 18, repeats the API tests against PostgreSQL 18, validates dashboard JavaScript syntax, builds and starts the Docker Compose stack, smoke-tests readiness/dashboard/authentication, and builds/tests the C++ calculator. The verified suite runs 55 Python tests on SQLite (28 CLI/analysis and 27 API tests), repeats all 27 API tests on PostgreSQL 18, and passes 5 CTest checks.
 
 ## Deployment and security
 
