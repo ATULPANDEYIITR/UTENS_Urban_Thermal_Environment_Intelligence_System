@@ -24,7 +24,7 @@
 
 ## Latest verified CI
 
-- GitHub Actions run 51094390029 passed all four jobs on version 2.1.0.
+- GitHub Actions run 51094853960 passed all four jobs on version 2.1.0, including the final Docker Compose startup smoke test.
 - SQLite: 55 Python tests passed (28 CLI/analysis and 27 API tests); migration applied, Alembic drift check passed, JavaScript syntax passed, sample validation and analysis passed.
 - PostgreSQL 18: 27 API tests passed; migration and Alembic drift check passed.
 - C++17: build and all 5 CTest checks passed.
@@ -45,6 +45,7 @@
 - 0de5066 chore: bump API version to 2.1.0
 - cc6e0de test: assert analysis version 2.1.0
 - 6464836 test: assert API OpenAPI version
+- 50be226 docs: record final UTENS 2.1 verification
 
 ## Earlier implementation
 
