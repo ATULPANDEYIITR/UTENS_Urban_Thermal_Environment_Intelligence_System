@@ -183,6 +183,32 @@
         <canvas id="sensor-map" class="chart-canvas map-canvas" role="img"
                 aria-label="Plot of registered sensor coordinates by latitude and longitude"></canvas>
         <div id="map-legend" class="legend-row"></div>
+        <div class="surface-toolbar">
+          <label class="field compact">
+            <span>Surface as of</span>
+            <input id="heatmap-at" type="datetime-local">
+          </label>
+          <label class="field compact">
+            <span>Lookback window</span>
+            <select id="heatmap-window">
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="60" selected>60 minutes</option>
+              <option value="180">3 hours</option>
+              <option value="360">6 hours</option>
+            </select>
+          </label>
+          <button id="heatmap-button" class="button button-secondary" type="button">Build IDW surface</button>
+        </div>
+        <div class="surface-heading">
+          <h3>Interpolated heat-index surface</h3>
+          <span class="estimate-badge">ESTIMATE · IDW</span>
+        </div>
+        <canvas id="heat-surface" class="chart-canvas map-canvas" role="img"
+                aria-label="Inverse-distance-weighted heat-index surface generated from recent active sensor observations"></canvas>
+        <p id="heat-surface-note" class="chart-note" role="status" aria-live="polite">
+          At least three active sensors with recent observations are required.
+        </p>
       </section>
 
       <section class="panel" aria-labelledby="history-chart-title">
