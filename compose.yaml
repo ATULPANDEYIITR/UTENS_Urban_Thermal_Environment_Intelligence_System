@@ -3,13 +3,13 @@ services:
     image: postgres:18
     restart: unless-stopped
     environment:
-      POSTGRES_DB: \${POSTGRES_DB:-utens}
-      POSTGRES_USER: \${POSTGRES_USER:-utens}
-      POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the local .env file}
+      POSTGRES_DB: ${POSTGRES_DB:-utens}
+      POSTGRES_USER: ${POSTGRES_USER:-utens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the local .env file}
     volumes:
       - utens-postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $\${POSTGRES_USER} -d $\${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -23,15 +23,15 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      UTENS_DATABASE_URL: postgresql+psycopg://\${POSTGRES_USER:-utens}:\${POSTGRES_PASSWORD}@postgres:5432/\${POSTGRES_DB:-utens}
-      UTENS_API_KEY: \${UTENS_API_KEY:?Set UTENS_API_KEY in the local .env file}
-      UTENS_MAX_PAGE_SIZE: \${UTENS_MAX_PAGE_SIZE:-100}
-      UTENS_MAX_BODY_BYTES: \${UTENS_MAX_BODY_BYTES:-65536}
+      UTENS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-utens}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-utens}
+      UTENS_API_KEY: ${UTENS_API_KEY:?Set UTENS_API_KEY in the local .env file}
+      UTENS_MAX_PAGE_SIZE: ${UTENS_MAX_PAGE_SIZE:-100}
+      UTENS_MAX_BODY_BYTES: ${UTENS_MAX_BODY_BYTES:-65536}
     depends_on:
       postgres:
         condition: service_healthy
     ports:
-      - "127.0.0.1:\${UTENS_PORT:-8080}:8080"
+      - "127.0.0.1:${UTENS_PORT:-8080}:8080"
     healthcheck:
       test:
         - CMD
