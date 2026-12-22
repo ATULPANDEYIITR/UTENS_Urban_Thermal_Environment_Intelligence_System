@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="Local dashboard for UTENS urban thermal sensors and observations.">
+  <title>UTENS | Urban Thermal Dashboard</title>
+  <link rel="stylesheet" href="/static/dashboard.css">
+  <script src="/static/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">U</div>
+      <div>
+        <p class="eyebrow">URBAN THERMAL ENVIRONMENT INTELLIGENCE</p>
+        <h1>UTENS <span>Operations</span></h1>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span class="service-dot" aria-hidden="true"></span>
+      <span id="connection-label">Not connected</span>
+      <a class="docs-link" href="/docs" target="_blank" rel="noopener">API docs ↗</a>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="connection-panel panel" aria-labelledby="connection-title">
+      <div class="panel-heading">
+        <div>
+          <p class="eyebrow">SECURE SESSION</p>
+          <h2 id="connection-title">Connect to your UTENS API</h2>
+          <p class="muted">Your API key stays in this page's memory only. It is not saved in browser storage.</p>
+        </div>
+        <span class="local-badge">LOCAL-FIRST</span>
+      </div>
+      <form id="connect-form" class="connect-form">
+        <label class="field grow">
+          <span>API key</span>
+          <input id="api-key" type="password" autocomplete="off" spellcheck="false"
+                 placeholder="Paste UTENS_API_KEY" required minlength="32">
+        </label>
+        <button class="button button-primary" type="submit">Connect and refresh</button>
+      </form>
+      <p id="status-message" class="status-message" role="status" aria-live="polite">Enter the API key configured on the UTENS server.</p>
+    </section>
+
+    <section class="stats-grid" aria-label="System summary">
+      <article class="stat-card panel">
+        <p class="stat-label">Registered sensors</p>
+        <p class="stat-value" id="stat-sensors">—</p>
+        <p class="stat-foot" id="stat-sensor-foot">Waiting for connection</p>
+      </article>
+      <article class="stat-card panel">
+        <p class="stat-label">Active sensors</p>
+        <p class="stat-value" id="stat-active">—</p>
+        <p class="stat-foot">Ready to receive data</p>
+      </article>
+      <article class="stat-card panel">
+        <p class="stat-label">Stored observations</p>
+        <p class="stat-value" id="stat-readings">—</p>
+        <p class="stat-foot">Total matching current filters</p>
+      </article>
+      <article class="stat-card panel">
+        <p class="stat-label">Latest heat index</p>
+        <p class="stat-value" id="stat-heat">—</p>
+        <p class="stat-foot" id="stat-heat-foot">No observation loaded</p>
+      </article>
+    </section>
+
+    <div class="dashboard-grid">
+      <section class="panel" aria-labelledby="sensor-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">DEVICE REGISTRY</p>
+            <h2 id="sensor-title">Register a sensor</h2>
+          </div>
+        </div>
+        <form id="sensor-form" class="form-grid">
+          <label class="field">
+            <span>Sensor ID</span>
+            <input name="sensor_id" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._:-]*"
+                   placeholder="lucknow-roof-01" required>
+          </label>
+          <label class="field">
+            <span>Display name</span>
+            <input name="display_name" maxlength="120" placeholder="Rooftop weather station">
+          </label>
+          <label class="field">
+            <span>Site type</span>
+            <select name="site_type" required>
+              <option value="urban">Urban</option>
+              <option value="suburban">Suburban</option>
+              <option value="rural">Rural</option>
+              <option value="reference">Reference</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Latitude</span>
+            <input name="latitude" type="number" min="-90" max="90" step="any" placeholder="26.8500" required>
+          </label>
+          <label class="field">
+            <span>Longitude</span>
+            <input name="longitude" type="number" min="-180" max="180" step="any" placeholder="80.9500" required>
+          </label>
+          <div class="form-actions">
+            <button class="button button-primary" type="submit">Register sensor</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="reading-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">LIVE INGESTION</p>
+            <h2 id="reading-title">Submit an observation</h2>
+          </div>
+        </div>
+        <form id="reading-form" class="form-grid">
+          <label class="field">
+            <span>Sensor</span>
+            <select name="sensor_id" id="reading-sensor" required>
+              <option value="">Connect and load sensors</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Observed at (local time)</span>
+            <input name="observed_at" type="datetime-local" required>
+          </label>
+          <label class="field">
+            <span>Air temperature (°C)</span>
+            <input name="air_temp_c" type="number" min="-80" max="80" step="any" required>
+          </label>
+          <label class="field">
+            <span>Relative humidity (%)</span>
+            <input name="relative_humidity_pct" type="number" min="0" max="100" step="any" required>
+          </label>
+          <label class="field">
+            <span>Surface temperature (°C)</span>
+            <input name="surface_temp_c" type="number" min="-80" max="120" step="any">
+          </label>
+          <label class="field">
+            <span>Wind speed (m/s)</span>
+            <input name="wind_speed_m_s" type="number" min="0" max="100" step="any">
+          </label>
+          <div class="form-actions">
+            <button class="button button-primary" type="submit">Submit observation</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="sensors-title">
+      <div class="panel-heading panel-heading-wrap">
+        <div>
+          <p class="eyebrow">REGISTERED DEVICES</p>
+          <h2 id="sensors-title">Sensor fleet</h2>
+        </div>
+        <button id="refresh-button" class="button button-secondary" type="button">Refresh data</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Sensor</th><th>Site type</th><th>Coordinates</th><th>Status</th><th>Control</th></tr>
+          </thead>
+          <tbody id="sensor-table">
+            <tr><td colspan="5" class="empty-cell">Connect to load registered sensors.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="dashboard-grid">
+      <section class="panel" aria-labelledby="map-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">SPATIAL OVERVIEW</p>
+            <h2 id="map-title">Sensor coordinate plot</h2>
+            <p class="muted">Relative station positions from registered latitude/longitude. This view does not use map tiles.</p>
+          </div>
+        </div>
+        <canvas id="sensor-map" class="chart-canvas map-canvas" role="img"
+                aria-label="Plot of registered sensor coordinates by latitude and longitude"></canvas>
+        <div id="map-legend" class="legend-row"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="history-chart-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">THERMAL HISTORY</p>
+            <h2 id="history-chart-title">Heat-index trend</h2>
+            <p class="muted">Latest observations returned by the selected query.</p>
+          </div>
+        </div>
+        <canvas id="heat-chart" class="chart-canvas" role="img"
+                aria-label="Heat-index readings over time for the selected sensor"></canvas>
+        <p class="chart-note">The trend displays stored heat-index estimates, not forecasts or official alerts.</p>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="history-title">
+      <div class="panel-heading panel-heading-wrap">
+        <div>
+          <p class="eyebrow">OBSERVATION STORE</p>
+          <h2 id="history-title">Observation history</h2>
+        </div>
+        <form id="history-form" class="filter-form">
+          <label class="field compact">
+            <span>Sensor</span>
+            <select id="history-sensor" name="sensor_id">
+              <option value="">All sensors</option>
+            </select>
+          </label>
+          <label class="field compact">
+            <span>Since</span>
+            <input id="history-since" type="datetime-local">
+          </label>
+          <label class="field compact">
+            <span>Until</span>
+            <input id="history-until" type="datetime-local">
+          </label>
+          <button class="button button-secondary" type="submit">Apply filters</button>
+        </form>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Observed at (UTC)</th><th>Sensor</th><th>Air °C</th><th>Humidity</th><th>Heat index °C</th><th>Screening band</th></tr>
+          </thead>
+          <tbody id="reading-table">
+            <tr><td colspan="6" class="empty-cell">No observations loaded.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-foot" id="reading-page-note">Showing up to 100 latest observations.</p>
+    </section>
+
+    <footer class="footer">
+      <span>UTENS 2.0 · Local-first thermal observation system</span>
+      <span>Heat-index bands are screening information, not official alerts.</span>
+    </footer>
+  </main>
+</body>
+</html>
