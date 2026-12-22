@@ -82,6 +82,15 @@ class ReadingResponse(BaseModel):
     created_at: str
 
 
+class ReadingBatchCreate(InputModel):
+    readings: list[ReadingCreate] = Field(min_length=1, max_length=100)
+
+
+class ReadingBatchResponse(BaseModel):
+    accepted_count: int
+    items: list[ReadingResponse]
+
+
 class SensorPage(BaseModel):
     total: int
     items: list[SensorResponse]
