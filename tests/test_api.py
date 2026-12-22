@@ -107,6 +107,23 @@ class SensorApiTests(unittest.TestCase):
         payload.update(overrides)
         return self.client.post("/api/v1/readings", headers=self.headers, json=payload)
 
+    def bulk_reading(self, timestamp, sensor_id="station-01", air_temp_c=38.0):
+        return {
+            "sensor_id": sensor_id,
+            "observed_at": timestamp,
+            "air_temp_c": air_temp_c,
+            "relative_humidity_pct": 60.0,
+            "surface_temp_c": 54.0,
+            "wind_speed_m_s": 1.5,
+        }
+
+    def post_bulk(self, readings):
+        return self.client.post(
+            "/api/v1/readings/bulk",
+            headers=self.headers,
+            json={"readings": readings},
+        )
+
     def test_health_endpoint_does_not_require_api_key(self):
         response = self.client.get("/healthz")
         self.assertEqual(response.status_code, 200)
@@ -223,6 +240,67 @@ class SensorApiTests(unittest.TestCase):
     def test_incorrect_api_key_is_rejected(self):
         response = self.client.get("/api/v1/sensors", headers={"X-API-Key": "wrong"})
         self.assertEqual(response.status_code, 401)
+
+    def test_bulk_ingestion_accepts_multiple_readings_atomically(self):
+        self.register_sensor()
+        response = self.post_bulk([
+            self.bulk_reading("2026-06-01T14:00:00+05:30", air_temp_c=38),
+            self.bulk_reading("2026-06-01T15:00:00+05:30", air_temp_c=39),
+        ])
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(response.json()["accepted_count"], 2)
+        self.assertEqual(len(response.json()["items"]), 2)
+        listing = self.client.get("/api/v1/readings", headers=self.headers)
+        self.assertEqual(listing.json()["total"], 2)
+
+    def test_bulk_rejects_utc_equivalent_duplicate_timestamps(self):
+        self.register_sensor()
+        response = self.post_bulk([
+            self.bulk_reading("2026-06-01T14:00:00+05:30"),
+            self.bulk_reading("2026-06-01T08:30:00Z"),
+        ])
+        self.assertEqual(response.status_code, 409)
+        listing = self.client.get("/api/v1/readings", headers=self.headers)
+        self.assertEqual(listing.json()["total"], 0)
+
+    def test_bulk_rejects_unregistered_sensor_without_partial_write(self):
+        self.register_sensor()
+        response = self.post_bulk([
+            self.bulk_reading("2026-06-01T14:00:00Z"),
+            self.bulk_reading("2026-06-01T14:00:00Z", sensor_id="unknown-station"),
+        ])
+        self.assertEqual(response.status_code, 404)
+        listing = self.client.get("/api/v1/readings", headers=self.headers)
+        self.assertEqual(listing.json()["total"], 0)
+
+    def test_bulk_rejects_inactive_sensor(self):
+        self.register_sensor()
+        self.client.patch(
+            "/api/v1/sensors/station-01",
+            headers=self.headers,
+            json={"is_active": False},
+        )
+        response = self.post_bulk([self.bulk_reading("2026-06-01T14:00:00Z")])
+        self.assertEqual(response.status_code, 409)
+
+    def test_bulk_database_conflict_rolls_back_entire_batch(self):
+        self.register_sensor()
+        self.add_reading(timestamp="2026-06-01T14:00:00+05:30")
+        response = self.post_bulk([
+            self.bulk_reading("2026-06-01T15:00:00+05:30"),
+            self.bulk_reading("2026-06-01T08:30:00Z"),
+        ])
+        self.assertEqual(response.status_code, 409)
+        listing = self.client.get("/api/v1/readings", headers=self.headers)
+        self.assertEqual(listing.json()["total"], 1)
+
+    def test_bulk_limit_rejects_more_than_100_readings(self):
+        response = self.post_bulk([
+            self.bulk_reading(f"2026-06-01T{hour:02d}:{minute:02d}:00Z")
+            for hour in range(2)
+            for minute in range(51)
+        ])
+        self.assertEqual(response.status_code, 422)
 
     def test_missing_api_key_configuration_fails_closed(self):
         app = create_app(Settings(
