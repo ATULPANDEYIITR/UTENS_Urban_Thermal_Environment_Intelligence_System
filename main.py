@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import math
 import os
@@ -397,6 +398,15 @@ def write_reports(
     return destinations
 
 
+def sha256_file(path: str | Path) -> str:
+    """Return the SHA-256 digest of a file without loading it all into memory."""
+    digest = hashlib.sha256()
+    with Path(path).expanduser().open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Validate and analyse urban thermal observation CSV files."
@@ -421,6 +431,8 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
         result = analyze_readings(readings, args.reference_site_id)
+        result["summary"]["input_sha256"] = sha256_file(args.input)
+        result["summary"]["input_size_bytes"] = args.input.stat().st_size
         paths = write_reports(result, args.output_dir)
         summary = result["summary"]
         print(f"Analysis complete: {summary['total_readings']} readings, {summary['site_count']} sites.")
