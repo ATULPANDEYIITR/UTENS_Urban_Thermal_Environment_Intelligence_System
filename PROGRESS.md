@@ -20,8 +20,18 @@
 - [x] Sample CSV: 6 readings across 3 sites validated and analysed; mean matched UHI delta was 5.000 C.
 - [x] Generated all three reports and parsed the JSON summary.
 - [x] C++ build with compiler warnings enabled and 3 CTest checks passed in a clean build directory.
-- [ ] Push implementation commits to `main` and confirm GitHub Actions results.
+- [x] Pushed the implementation to `main` in four Conventional Commit units.
+- [x] GitHub Actions run `51082242057` passed both Python and C++ jobs.
+- [x] Confirmed `main` head is `175dc7688381ec6dd54a3ee2248c524cbcc6b1e1` and backup branch still points to the starting commit.
 - [ ] Fresh remote clone verification (local clone is blocked by execution-environment DNS).
+- [ ] Create a release tag (tag creation is not available through the connected GitHub operations).
+
+## Pushed commits
+
+- `50f5feb` `feat: implement urban thermal analysis CLI`
+- `630603c` `test: add thermal analysis coverage and sample dataset`
+- `4d1a1c8` `build: add validated C++17 heat-index calculator`
+- `175dc76` `ci: add continuous checks and project documentation`
 
 ## Environment limitations
 

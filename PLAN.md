@@ -17,7 +17,7 @@ Build a reproducible, dependency-free toolkit for validating urban thermal obser
 - [x] Document setup, commands, configuration, architecture, deployment constraints, and troubleshooting.
 - [x] Keep generated reports, local environments, and secrets out of version control.
 - [x] Run local clean-directory checks and record environment-only limitations.
-- [ ] Push verified changes to `main` and verify GitHub Actions results.
+- [x] Push verified changes to `main` and confirm the GitHub Actions workflow passes.
 - [ ] Create a release tag (the current GitHub connector does not expose tag creation).
 
 ## Prioritized milestones
