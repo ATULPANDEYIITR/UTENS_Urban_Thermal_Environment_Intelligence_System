@@ -1,0 +1,200 @@
+from __future__ import annotations
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+from sqlalchemy import delete
+from sqlalchemy.orm import Session
+
+from api.config import Settings
+from api.database import build_engine
+from api.main import create_app
+from api.models import Base, Sensor, SensorReading
+
+API_KEY = "utens-test-api-key-value-at-least-32-characters"
+
+
+class SensorApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temporary_directory = tempfile.TemporaryDirectory()
+        configured_url = os.getenv("UTENS_TEST_DATABASE_URL")
+        if configured_url:
+            cls.database_url = configured_url
+        else:
+            db_path = Path(cls.temporary_directory.name) / "utens_api_tests.db"
+            cls.database_url = f"sqlite:///{db_path.as_posix()}"
+        cls.engine = build_engine(cls.database_url)
+        Base.metadata.create_all(cls.engine)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.engine.dispose()
+        cls.temporary_directory.cleanup()
+
+    def setUp(self):
+        with Session(self.engine) as session:
+            session.execute(delete(SensorReading))
+            session.execute(delete(Sensor))
+            session.commit()
+        self.app = create_app(Settings(
+            database_url=self.database_url,
+            api_key=API_KEY,
+            max_page_size=50,
+            max_body_bytes=65536,
+        ))
+        self.client_context = TestClient(self.app)
+        self.client = self.client_context.__enter__()
+        self.headers = {"X-API-Key": API_KEY}
+
+    def tearDown(self):
+        self.client_context.__exit__(None, None, None)
+
+    def register_sensor(self, sensor_id="station-01"):
+        return self.client.post(
+            "/api/v1/sensors",
+            headers=self.headers,
+            json={
+                "sensor_id": sensor_id,
+                "display_name": "Roof station",
+                "site_type": "urban",
+                "latitude": 26.85,
+                "longitude": 80.95,
+            },
+        )
+
+    def add_reading(self, timestamp="2026-06-01T14:00:00+05:30", **overrides):
+        payload = {
+            "sensor_id": "station-01",
+            "observed_at": timestamp,
+            "air_temp_c": 38.0,
+            "relative_humidity_pct": 60.0,
+            "surface_temp_c": 54.0,
+            "wind_speed_m_s": 1.5,
+        }
+        payload.update(overrides)
+        return self.client.post("/api/v1/readings", headers=self.headers, json=payload)
+
+    def test_health_endpoint_does_not_require_api_key(self):
+        response = self.client.get("/healthz")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "ok")
+
+    def test_readiness_endpoint_checks_database(self):
+        response = self.client.get("/readyz")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["database"], "connected")
+
+    def test_sensor_registration_persists_sensor(self):
+        response = self.register_sensor()
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(response.json()["sensor_id"], "station-01")
+        listing = self.client.get("/api/v1/sensors", headers=self.headers)
+        self.assertEqual(listing.status_code, 200)
+        self.assertEqual(listing.json()["total"], 1)
+
+    def test_duplicate_sensor_id_conflicts(self):
+        self.assertEqual(self.register_sensor().status_code, 201)
+        self.assertEqual(self.register_sensor().status_code, 409)
+
+    def test_sensor_id_rejects_unsafe_characters(self):
+        self.assertEqual(self.register_sensor("../secret").status_code, 422)
+
+    def test_sensor_coordinates_are_validated(self):
+        response = self.client.post(
+            "/api/v1/sensors",
+            headers=self.headers,
+            json={
+                "sensor_id": "bad-coord",
+                "site_type": "urban",
+                "latitude": 91,
+                "longitude": 0,
+            },
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_sensor_can_be_deactivated_and_reactivated(self):
+        self.register_sensor()
+        deactivated = self.client.patch(
+            "/api/v1/sensors/station-01",
+            headers=self.headers,
+            json={"is_active": False},
+        )
+        self.assertEqual(deactivated.status_code, 200)
+        self.assertFalse(deactivated.json()["is_active"])
+        self.assertEqual(self.add_reading().status_code, 409)
+        reactivated = self.client.patch(
+            "/api/v1/sensors/station-01",
+            headers=self.headers,
+            json={"is_active": True},
+        )
+        self.assertTrue(reactivated.json()["is_active"])
+
+    def test_reading_ingestion_calculates_heat_index_and_normalizes_utc(self):
+        self.register_sensor()
+        response = self.add_reading()
+        self.assertEqual(response.status_code, 201, response.text)
+        body = response.json()
+        self.assertTrue(body["observed_at"].startswith("2026-06-01T08:30:00."))
+        self.assertTrue(body["observed_at"].endswith("Z"))
+        self.assertGreater(body["heat_index_c"], 38)
+        self.assertTrue(body["heat_risk"])
+
+    def test_reading_requires_registered_sensor(self):
+        self.assertEqual(self.add_reading().status_code, 404)
+
+    def test_duplicate_sensor_timestamp_conflicts(self):
+        self.register_sensor()
+        self.assertEqual(self.add_reading().status_code, 201)
+        self.assertEqual(self.add_reading().status_code, 409)
+
+    def test_reading_validation_rejects_bad_measurements(self):
+        self.register_sensor()
+        self.assertEqual(self.add_reading(relative_humidity_pct=101).status_code, 422)
+
+    def test_reading_requires_timezone_aware_timestamp(self):
+        self.register_sensor()
+        self.assertEqual(
+            self.add_reading(timestamp="2026-06-01T14:00:00").status_code,
+            422,
+        )
+
+    def test_reading_query_filters_and_paginates(self):
+        self.register_sensor()
+        self.add_reading()
+        self.add_reading(timestamp="2026-06-01T15:00:00Z", air_temp_c=39)
+        response = self.client.get(
+            "/api/v1/readings",
+            headers=self.headers,
+            params={"sensor_id": "station-01", "limit": 1},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["total"], 2)
+        self.assertEqual(len(response.json()["items"]), 1)
+        self.assertEqual(response.json()["items"][0]["air_temp_c"], 39.0)
+
+    def test_since_after_until_is_rejected(self):
+        self.register_sensor()
+        response = self.client.get(
+            "/api/v1/readings",
+            headers=self.headers,
+            params={
+                "since": "2026-06-02T00:00:00Z",
+                "until": "2026-06-01T00:00:00Z",
+            },
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_api_key_is_required(self):
+        self.assertEqual(self.client.get("/api/v1/sensors").status_code, 401)
+
+    def test_incorrect_api_key_is_rejected(self):
+        response = self.client.get("/api/v1/sensors", headers={"X-API-Key": "wrong"})
+        self.assertEqual(response.status_code, 401)
+
+
+if __name__ == "__main__":
+    unittest.main()

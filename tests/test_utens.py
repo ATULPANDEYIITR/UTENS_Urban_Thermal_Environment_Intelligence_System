@@ -199,7 +199,7 @@ class AnalysisTests(unittest.TestCase):
                 self.assertEqual(len(list(csv.DictReader(handle))), 3)
             parsed = json.loads(summary.read_text(encoding="utf-8"))
             self.assertEqual(parsed["total_readings"], 5)
-            self.assertEqual(parsed["analysis_version"], "1.0.1")
+            self.assertEqual(parsed["analysis_version"], "2.0.0")
 
 
 class CliTests(unittest.TestCase):
