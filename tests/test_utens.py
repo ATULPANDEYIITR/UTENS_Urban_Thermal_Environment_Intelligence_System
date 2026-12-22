@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import tempfile
 import unittest
@@ -219,9 +220,13 @@ class CliTests(unittest.TestCase):
             output = StringIO()
             with redirect_stdout(output):
                 result = main(["analyze", str(path), "--output-dir", str(Path(folder) / "out")])
-            self.assertTrue((Path(folder) / "out" / "summary.json").exists())
+            summary_path = Path(folder) / "out" / "summary.json"
+            self.assertTrue(summary_path.exists())
+            summary = json.loads(summary_path.read_text(encoding="utf-8"))
         self.assertEqual(result, 0)
         self.assertIn("100.0% of urban readings matched", output.getvalue())
+        self.assertEqual(summary["input_sha256"], hashlib.sha256(DATA.encode("utf-8")).hexdigest())
+        self.assertEqual(summary["input_size_bytes"], len(DATA.encode("utf-8")))
 
     def test_invalid_input_returns_nonzero(self):
         with tempfile.TemporaryDirectory() as folder:
