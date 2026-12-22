@@ -95,6 +95,37 @@ class SensorApiTests(unittest.TestCase):
             },
         )
 
+    def register_sensor_at(self, sensor_id, latitude, longitude, site_type="urban"):
+        return self.client.post(
+            "/api/v1/sensors",
+            headers=self.headers,
+            json={
+                "sensor_id": sensor_id,
+                "display_name": sensor_id,
+                "site_type": site_type,
+                "latitude": latitude,
+                "longitude": longitude,
+            },
+        )
+
+    def add_reading_for(
+        self,
+        sensor_id,
+        timestamp="2026-06-01T14:00:00+05:30",
+        air_temp_c=38.0,
+        humidity_pct=60.0,
+    ):
+        return self.client.post(
+            "/api/v1/readings",
+            headers=self.headers,
+            json={
+                "sensor_id": sensor_id,
+                "observed_at": timestamp,
+                "air_temp_c": air_temp_c,
+                "relative_humidity_pct": humidity_pct,
+            },
+        )
+
     def add_reading(self, timestamp="2026-06-01T14:00:00+05:30", **overrides):
         payload = {
             "sensor_id": "station-01",
@@ -133,6 +164,97 @@ class SensorApiTests(unittest.TestCase):
         response = self.client.get("/openapi.json")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["info"]["version"], "2.1.0")
+
+    def test_heatmap_interpolates_recent_active_sensor_observations(self):
+        sensors = [
+            ("heat-a", 26.850, 80.950, 37.0),
+            ("heat-b", 26.860, 80.965, 40.0),
+            ("heat-c", 26.840, 80.940, 35.0),
+        ]
+        for sensor_id, latitude, longitude, _ in sensors:
+            self.assertEqual(self.register_sensor_at(sensor_id, latitude, longitude).status_code, 201)
+        for sensor_id, _, _, air_temp in sensors:
+            self.assertEqual(
+                self.add_reading_for(sensor_id, air_temp_c=air_temp).status_code,
+                201,
+            )
+        response = self.client.get(
+            "/api/v1/heatmap",
+            headers=self.headers,
+            params={
+                "at": "2026-06-01T14:30:00+05:30",
+                "window_minutes": 60,
+                "resolution": 4,
+                "power": 2.0,
+            },
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body["source_count"], 3)
+        self.assertEqual(len(body["surface"]["grid_heat_index_c"]), 4)
+        self.assertTrue(all(len(row) == 4 for row in body["surface"]["grid_heat_index_c"]))
+        self.assertGreaterEqual(body["surface"]["min_heat_index_c"], 35.0)
+        self.assertLessEqual(body["surface"]["max_heat_index_c"], 50.0)
+        self.assertIn("not measurements", body["surface"]["limitation"])
+
+    def test_heatmap_requires_three_recent_sensor_observations(self):
+        sensors = [
+            ("heat-a", 26.850, 80.950),
+            ("heat-b", 26.860, 80.965),
+            ("heat-c", 26.840, 80.940),
+        ]
+        for sensor_id, latitude, longitude in sensors:
+            self.register_sensor_at(sensor_id, latitude, longitude)
+        self.add_reading_for("heat-a")
+        self.add_reading_for("heat-b")
+        self.add_reading_for(
+            "heat-c",
+            timestamp="2026-06-01T10:00:00Z",
+        )
+        response = self.client.get(
+            "/api/v1/heatmap",
+            headers=self.headers,
+            params={"at": "2026-06-01T14:30:00+05:30", "window_minutes": 30},
+        )
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("three active sensors", response.json()["detail"])
+
+    def test_heatmap_ignores_inactive_sensor(self):
+        sensors = [
+            ("heat-a", 26.850, 80.950),
+            ("heat-b", 26.860, 80.965),
+            ("heat-c", 26.840, 80.940),
+        ]
+        for sensor_id, latitude, longitude in sensors:
+            self.register_sensor_at(sensor_id, latitude, longitude)
+            self.add_reading_for(sensor_id)
+        self.client.patch(
+            "/api/v1/sensors/heat-c",
+            headers=self.headers,
+            json={"is_active": False},
+        )
+        response = self.client.get(
+            "/api/v1/heatmap",
+            headers=self.headers,
+            params={"at": "2026-06-01T14:30:00+05:30"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_heatmap_requires_timezone_aware_as_of_time(self):
+        response = self.client.get(
+            "/api/v1/heatmap",
+            headers=self.headers,
+            params={"at": "2026-06-01T14:30:00"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_heatmap_rejects_future_as_of_time(self):
+        response = self.client.get(
+            "/api/v1/heatmap",
+            headers=self.headers,
+            params={"at": "2035-06-01T14:30:00Z"},
+        )
+        self.assertEqual(response.status_code, 422)
 
     def test_dashboard_and_static_assets_are_served_without_api_key(self):
         page = self.client.get("/dashboard")
