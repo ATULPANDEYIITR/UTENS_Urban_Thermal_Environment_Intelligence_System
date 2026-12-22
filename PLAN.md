@@ -2,40 +2,41 @@
 
 ## Project scope
 
-Build a reproducible, dependency-free toolkit for validating urban thermal observation CSV files, calculating a NOAA-style heat-index screening estimate, comparing urban air temperatures with rural/reference observations at matching timestamps, and exporting machine-readable summaries. Python is the primary data workflow; the C++17 executable provides a small standalone heat-index calculator.
+Deliver a local-first urban thermal observation system with a validated CSV analysis CLI, authenticated sensor-ingestion API, persistent SQLite/PostgreSQL storage, reproducible reports, and a standalone C++17 heat-index calculator.
 
 ## Definition of done
 
-- [x] Document the input schema, supported ranges, assumptions, and limitations.
-- [x] Validate headers, strict CSV quoting, timestamps, numeric values, site metadata, and duplicate site/time readings.
+- [x] Document the input CSV schema, supported ranges, assumptions, and limitations.
+- [x] Validate CSV headers, strict quoting, timestamps, numeric ranges, site metadata, and duplicate observations.
 - [x] Calculate heat-index estimates and label screening bands.
-- [x] Compare urban readings with rural/reference measurements only at identical timestamps.
-- [x] Reject explicit UHI reference sites that are not classified rural or reference.
-- [x] Report reference-site IDs, matched/unmatched urban-reading coverage, and a SHA-256 fingerprint of the input CSV.
-- [x] Export enriched readings, per-site summaries, and a JSON analysis summary.
-- [x] Provide a C++17 command-line calculator with input validation and duplicate-option rejection.
-- [x] Add Python unit/integration/CLI tests and CTest edge-case coverage.
-- [x] Add CI for Python checks, sample-data execution, C++ build, and CTest.
-- [x] Document setup, commands, configuration, architecture, deployment constraints, and troubleshooting.
-- [x] Keep generated reports, local environments, and secrets out of version control.
-- [x] Run local clean-directory checks and record environment-only limitations.
-- [x] Push verified changes to main and confirm the GitHub Actions workflow passes.
+- [x] Compare urban readings with rural/reference observations only at identical timestamps.
+- [x] Report reference-site IDs, UHI coverage, and source CSV SHA-256 fingerprint.
+- [x] Provide a C++17 heat-index calculator with input validation.
+- [x] Add an authenticated API for sensor registration, activation/deactivation, observation ingestion, and historical queries.
+- [x] Persist sensor metadata and observations using SQLite or PostgreSQL.
+- [x] Add schema migrations and unique sensor/timestamp constraints.
+- [x] Validate API payloads, authorization, timestamps, paging, and measurement ranges.
+- [x] Add Python CLI/API tests and C++ CTest checks.
+- [x] Configure CI for SQLite and PostgreSQL 18 integration testing.
+- [x] Document installation, migrations, API operations, configuration, deployment, and security.
+- [ ] Confirm all CI jobs pass on the latest documentation commit.
 - [ ] Create a backup/release tag (the connected GitHub toolset does not expose tag creation).
 
-## Prioritized milestones
+## Milestones
 
-1. **M1 - Core functionality:** strict CSV schema, thermal calculations, timestamp-matched reference comparisons, report generation, and C++ calculator. Complete.
-2. **M2 - Quality:** edge-case handling, automated tests, sample data, CLI validation, and reproducible build. Complete; 28 Python tests and 5 CTest checks.
-3. **M3 - Delivery:** CI workflow, setup/usage documentation, configuration example, changelog, and progress record. Complete.
-4. **M4 - Verification:** clean GitHub Actions checkout, build/test, branch verification, and CI confirmation. Complete. A separate local git clone remains blocked by DNS in the execution environment.
+1. **M1 - Analysis core:** CSV validation, thermal calculations, UHI comparison, reports, and C++ calculator. Complete.
+2. **M2 - Operational ingestion:** sensor registry, authenticated REST API, persistent storage, schema migration, and history endpoints. Implemented; CI verification underway.
+3. **M3 - Quality and delivery:** API and database tests, PostgreSQL integration, README, configuration, changelog, and progress log. Implemented; final CI verification pending.
+4. **M4 - Next platform layer:** dashboard, geospatial visualization, sensor telemetry integration, calibration/quality monitoring, forecasting, and operational deployment.
 
 ## Design decisions
 
-- Use only Python's standard library at runtime to avoid unnecessary supply-chain dependencies.
-- Require timezone-aware ISO 8601 timestamps and normalize them to UTC.
-- Parse CSV in strict mode and provide actionable validation errors for malformed quoting.
-- Do not interpolate reference values: UHI deltas are calculated only where urban and reference readings share a timestamp.
-- Default the reference group to sites labelled rural or reference; an explicit reference site ID must also be one of these types.
-- Report UHI matching coverage so incomplete comparisons are visible.
+- Keep the CLI independent and standard-library-only; install the API stack through requirements.txt.
+- Use FastAPI, SQLAlchemy, Psycopg 3, and Alembic with pinned versions for reproducible API installation.
+- Default to SQLite for local use; support PostgreSQL through UTENS_DATABASE_URL.
+- Require a shared API key of at least 32 characters for all data-management endpoints; fail closed when it is not configured.
+- Normalize observed timestamps to UTC and prevent duplicate readings per sensor and timestamp.
+- Store sensor site metadata separately from readings; measurement requests cannot override registered sensor coordinates or site type.
+- Require explicit Alembic migrations before API startup; do not mutate schema implicitly during import.
+- Keep the documented local API bound to loopback. Network deployment requires HTTPS, a trusted reverse proxy, secret management, backups, and rate limiting.
 - Treat heat-index bands as screening information, not official warnings or occupational/medical guidance.
-- Keep the project as a command-line/data-analysis system; no hosted service, paid API, or external data source is assumed.
