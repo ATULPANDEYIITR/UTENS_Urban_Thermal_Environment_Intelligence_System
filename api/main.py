@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hmac
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Security
@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from api.config import Settings
 from api.database import build_engine, build_session_factory
 from api.models import Sensor, SensorReading
+from api.spatial import interpolate_heat_surface
 from api.schemas import (
     ReadingBatchCreate,
     ReadingBatchResponse,
@@ -321,6 +322,92 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             accepted_count=len(new_readings),
             items=[reading_response(item) for item in new_readings],
         )
+
+    @app.get(
+        "/api/v1/heatmap",
+        tags=["spatial"],
+        dependencies=[Depends(require_api_key)],
+    )
+    def get_heat_surface(
+        at: datetime,
+        window_minutes: int = Query(default=60, ge=1, le=1440),
+        resolution: int = Query(default=16, ge=4, le=40),
+        power: float = Query(default=2.0, ge=1.0, le=4.0),
+        session: Session = Depends(get_session),
+    ):
+        if at.tzinfo is None or at.utcoffset() is None:
+            raise HTTPException(
+                status_code=422,
+                detail="at must include a timezone offset.",
+            )
+        at_utc = at.astimezone(timezone.utc)
+        if at_utc > datetime.now(timezone.utc) + timedelta(minutes=5):
+            raise HTTPException(
+                status_code=422,
+                detail="at must not be more than five minutes in the future.",
+            )
+        window_start = at_utc - timedelta(minutes=window_minutes)
+        rows = session.execute(
+            select(
+                SensorReading,
+                Sensor.latitude,
+                Sensor.longitude,
+                Sensor.site_type,
+            )
+            .join(Sensor, Sensor.sensor_id == SensorReading.sensor_id)
+            .where(
+                Sensor.is_active.is_(True),
+                SensorReading.observed_at >= utc_datetime_text(window_start),
+                SensorReading.observed_at <= utc_datetime_text(at_utc),
+            )
+            .order_by(SensorReading.observed_at.desc(), SensorReading.id.desc())
+        ).all()
+
+        seen_sensor_ids: set[str] = set()
+        samples: list[dict[str, float | str]] = []
+        source_observations: list[dict[str, object]] = []
+        for reading, latitude, longitude, site_type in rows:
+            if reading.sensor_id in seen_sensor_ids:
+                continue
+            seen_sensor_ids.add(reading.sensor_id)
+            samples.append({
+                "sensor_id": reading.sensor_id,
+                "latitude": float(latitude),
+                "longitude": float(longitude),
+                "heat_index_c": float(reading.heat_index_c),
+            })
+            source_observations.append({
+                "sensor_id": reading.sensor_id,
+                "site_type": site_type,
+                "observed_at": reading.observed_at,
+                "latitude": float(latitude),
+                "longitude": float(longitude),
+                "heat_index_c": float(reading.heat_index_c),
+            })
+
+        if len(samples) < 3:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "At least three active sensors need observations inside the requested "
+                    "time window to create a spatial heat surface."
+                ),
+            )
+        try:
+            surface = interpolate_heat_surface(
+                samples,
+                resolution=resolution,
+                power=power,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return {
+            "at": utc_datetime_text(at_utc),
+            "window_minutes": window_minutes,
+            "source_count": len(samples),
+            "sources": source_observations,
+            "surface": surface,
+        }
 
     @app.get(
         "/api/v1/readings",
