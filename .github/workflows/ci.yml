@@ -55,7 +55,7 @@ jobs:
           --health-retries 10
     env:
       UTENS_DATABASE_URL: postgresql+psycopg://utensils:ci-only-password@localhost:5432/utensils_test
-      UTENS_TEST_DATABASE_URL: postgresql+psycopg://utensils:ci-only-password@localhost:5432/utens_test
+      UTENS_TEST_DATABASE_URL: postgresql+psycopg://utensils:ci-only-password@localhost:5432/utensils_test
       UTENS_API_KEY: ci-test-key-that-is-long-enough-for-api-authentication
     steps:
       - name: Check out repository
