@@ -108,7 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Authenticated sensor registration and thermal observation ingestion. "
             "All timestamps are normalized to UTC."
         ),
-        version="2.0.0",
+        version="2.1.0",
         lifespan=lifespan,
     )
     app.state.settings = runtime_settings
