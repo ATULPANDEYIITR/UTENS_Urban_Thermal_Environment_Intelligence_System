@@ -224,6 +224,58 @@ class SensorApiTests(unittest.TestCase):
         response = self.client.get("/api/v1/sensors", headers={"X-API-Key": "wrong"})
         self.assertEqual(response.status_code, 401)
 
+    def test_missing_api_key_configuration_fails_closed(self):
+        app = create_app(Settings(
+            database_url=self.database_url,
+            api_key=None,
+            max_page_size=50,
+            max_body_bytes=65536,
+        ))
+        try:
+            response = SyncASGIClient(app).get("/api/v1/sensors")
+            self.assertEqual(response.status_code, 503)
+        finally:
+            app.state.engine.dispose()
+
+    def test_readiness_fails_when_schema_has_not_been_migrated(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db_path = Path(folder) / "unmigrated.db"
+            app = create_app(Settings(
+                database_url=f"sqlite:///{db_path.as_posix()}",
+                api_key=API_KEY,
+                max_page_size=50,
+                max_body_bytes=65536,
+            ))
+            try:
+                response = SyncASGIClient(app).get("/readyz")
+                self.assertEqual(response.status_code, 503)
+            finally:
+                app.state.engine.dispose()
+
+    def test_oversized_request_is_rejected_before_json_validation(self):
+        app = create_app(Settings(
+            database_url=self.database_url,
+            api_key=API_KEY,
+            max_page_size=50,
+            max_body_bytes=1024,
+        ))
+        payload = {
+            "sensor_id": "large-payload",
+            "display_name": "x" * 2000,
+            "site_type": "urban",
+            "latitude": 26.85,
+            "longitude": 80.95,
+        }
+        try:
+            response = SyncASGIClient(app).post(
+                "/api/v1/sensors",
+                headers={"X-API-Key": API_KEY},
+                json=payload,
+            )
+            self.assertEqual(response.status_code, 413)
+        finally:
+            app.state.engine.dispose()
+
 
 if __name__ == "__main__":
     unittest.main()
