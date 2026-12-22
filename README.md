@@ -71,9 +71,9 @@ The analysis command writes:
 
 - `enriched_readings.csv`: each input reading with heat index, screening band, surface-minus-air difference, and matched UHI delta.
 - `site_summary.csv`: reading counts and mean/maximum temperature metrics per site.
-- `summary.json`: dataset-wide metrics, screening counts, reference-site IDs, matched/unmatched urban-reading counts, matched timestamp count, UHI coverage percentage, and method notes.
+- `summary.json`: dataset-wide metrics, screening counts, reference-site IDs, matched/unmatched urban-reading counts, matched timestamp count, UHI coverage percentage, the input file SHA-256 fingerprint, input byte size, and method notes.
 
-The output directory is created when needed. Existing files with these three report names are atomically replaced by a new run; copy any reports you need before rerunning.
+The output directory is created when needed. Existing files with these three report names are atomically replaced by a new run; copy any reports you need before rerunning. The SHA-256 value is calculated from the raw input bytes, so the report can be tied to the exact CSV content without storing its local path.
 
 ## C++ calculator
 

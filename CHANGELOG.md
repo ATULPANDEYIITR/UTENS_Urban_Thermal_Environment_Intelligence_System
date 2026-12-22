@@ -5,7 +5,7 @@
 ### Improved
 - Strict CSV quoting now produces actionable dataset-validation errors instead of an uncaught parser traceback.
 - Explicit UHI reference sites are restricted to rural or reference site types.
-- Summary JSON now identifies reference sites and reports matched/unmatched urban readings, timestamp coverage, and coverage percentage.
+- Summary JSON now identifies reference sites, reports matched/unmatched urban readings and UHI coverage, and records the input CSV SHA-256 digest and byte size.
 - C++ CLI rejects duplicate options.
 - Expanded Python edge-case tests and CTest argument-validation checks.
 - Clarified synthetic sample-data status and reference-site configuration in documentation.

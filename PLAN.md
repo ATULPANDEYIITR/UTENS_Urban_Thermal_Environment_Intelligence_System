@@ -11,7 +11,7 @@ Build a reproducible, dependency-free toolkit for validating urban thermal obser
 - [x] Calculate heat-index estimates and label screening bands.
 - [x] Compare urban readings with rural/reference measurements only at identical timestamps.
 - [x] Reject explicit UHI reference sites that are not classified rural or reference.
-- [x] Report reference-site IDs and matched/unmatched urban-reading coverage.
+- [x] Report reference-site IDs, matched/unmatched urban-reading coverage, and a SHA-256 fingerprint of the input CSV.
 - [x] Export enriched readings, per-site summaries, and a JSON analysis summary.
 - [x] Provide a C++17 command-line calculator with input validation and duplicate-option rejection.
 - [x] Add Python unit/integration/CLI tests and CTest edge-case coverage.
