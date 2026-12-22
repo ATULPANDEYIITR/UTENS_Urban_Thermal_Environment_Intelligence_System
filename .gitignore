@@ -6,12 +6,23 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Logs
-*.log
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
 
-# Environment files
+# Environments and secrets
 .env
 .env.*
+!.env.example
+
+# Generated analysis reports
+reports/
+build/reports/
 
 # C/C++
 build/
@@ -29,3 +40,6 @@ CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 Makefile
+
+# Logs
+*.log
