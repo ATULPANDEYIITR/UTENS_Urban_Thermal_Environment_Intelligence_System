@@ -3,7 +3,8 @@
 ## [2.0.0] - 2026-12-22
 
 ### Added
-- Authenticated FastAPI sensor registration, activation/deactivation, observation ingestion, and historical query endpoints.
+- Authenticated FastAPI sensor registration, activation/deactivation, single/bulk observation ingestion, and historical query endpoints.
+- Atomic batch ingestion of up to 100 observations per request with whole-batch rollback on duplicate or database conflicts.
 - SQLite local persistence and PostgreSQL support through SQLAlchemy and Psycopg 3.
 - Alembic initial schema migration for sensor registry and timestamped observations.
 - Shared thermal-calculation module used by the CLI and API.
