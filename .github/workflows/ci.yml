@@ -91,3 +91,19 @@ jobs:
         run: cmake --build build --parallel 2
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  docker:
+    name: Docker Compose configuration and image build
+    runs-on: ubuntu-latest
+    env:
+      UTENS_API_KEY: ci-test-key-that-is-long-enough-for-api-authentication
+      POSTGRES_PASSWORD: ci-only-url-safe-password
+      POSTGRES_USER: utensils
+      POSTGRES_DB: utensils_test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        run: docker compose config --quiet
+      - name: Build API image
+        run: docker compose build api
