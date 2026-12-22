@@ -17,7 +17,8 @@
 - [x] Added SQLAlchemy sensor/reading models, SQLite local persistence, and PostgreSQL support via Psycopg 3.
 - [x] Added Alembic initial schema migration, revision template, and automatic creation of the SQLite database parent directory.
 - [x] Made readiness verify the sensor schema, not merely database connectivity.
-- [x] Added 19 API tests covering authentication, persistence, validation, duplicates, status changes, paging, missing schema, missing API key, and oversized requests.
+- [x] Added 25 API tests covering authentication, persistence, validation, duplicates, status changes, paging, missing schema, missing API key, oversized requests, and atomic bulk ingestion.
+- [x] Added atomic bulk ingestion for up to 100 observations per request, with all-or-nothing transaction behavior.
 - [x] Added CI jobs for SQLite CLI/API tests, PostgreSQL 18 API integration, and C++17 build/tests.
 - [x] Added Alembic migration-drift checks on SQLite and PostgreSQL.
 - [x] Added pinned API dependencies, environment configuration, and ignored local database files.
@@ -26,8 +27,9 @@
 ## Latest verification
 
 - GitHub Actions run 51090807462 passed all three jobs.
-- SQLite job: 47 Python tests passed (28 CLI/analysis and 19 API tests), database migration applied, Alembic drift check passed, sample CSV validated and analysed.
-- PostgreSQL 18 job: 19 API integration tests passed, migration applied, Alembic drift check passed.
+- GitHub Actions run 51091523399 passed all three jobs after bulk ingestion was added.
+- SQLite job: 53 Python tests passed (28 CLI/analysis and 25 API tests), database migration applied, Alembic drift check passed, sample CSV validated and analysed.
+- PostgreSQL 18 job: 25 API integration tests passed, migration applied, Alembic drift check passed.
 - C++17 job: build and all 5 CTest checks passed.
 - GitHub Actions performed fresh runner checkouts of the repository and tested the committed source.
 
@@ -45,6 +47,9 @@
 - ace5e96 build: add Alembic migration template
 - 14c5273 ci: detect database schema drift after migrations
 - 92e35c3 test: cover API fail-closed readiness and body limits
+- fdd0086 feat: define bounded bulk reading schemas
+- 0db0e7b feat: add atomic bulk sensor observation ingestion
+- bdccea9 test: cover atomic bulk sensor ingestion
 
 ## Earlier 1.0 commits
 
