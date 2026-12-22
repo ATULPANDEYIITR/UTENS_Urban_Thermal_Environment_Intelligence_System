@@ -304,7 +304,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ~~~
 
-GitHub Actions checks the CLI/API tests on SQLite, applies migrations, runs Alembic schema-drift checks on SQLite and PostgreSQL 18, repeats the API suite against PostgreSQL 18, and builds/tests the C++ calculator. The verified suite runs 47 Python tests on SQLite (28 CLI/analysis and 19 API tests), repeats all 19 API tests on PostgreSQL 18, and passes 5 CTest checks.
+GitHub Actions checks the CLI/API tests on SQLite, applies migrations, runs Alembic schema-drift checks on SQLite and PostgreSQL 18, repeats the API suite against PostgreSQL 18, and builds/tests the C++ calculator. The verified suite runs 53 Python tests on SQLite (28 CLI/analysis and 25 API tests), repeats all 25 API tests on PostgreSQL 18, and passes 5 CTest checks.
 
 ## Deployment and security
 
