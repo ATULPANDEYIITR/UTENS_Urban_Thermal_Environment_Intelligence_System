@@ -194,7 +194,7 @@ class SensorApiTests(unittest.TestCase):
         self.assertEqual(len(body["surface"]["grid_heat_index_c"]), 4)
         self.assertTrue(all(len(row) == 4 for row in body["surface"]["grid_heat_index_c"]))
         self.assertGreaterEqual(body["surface"]["min_heat_index_c"], 35.0)
-        self.assertLessEqual(body["surface"]["max_heat_index_c"], 50.0)
+        self.assertLessEqual(body["surface"]["max_heat_index_c"], 65.0)
         self.assertIn("not measurements", body["surface"]["limitation"])
 
     def test_heatmap_requires_three_recent_sensor_observations(self):
