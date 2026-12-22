@@ -132,7 +132,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/readyz", tags=["system"])
     def readiness(session: Session = Depends(get_session)) -> dict[str, str]:
         try:
-            session.execute(select(1))
+            session.execute(select(Sensor.sensor_id).limit(1))
         except SQLAlchemyError as exc:
             raise HTTPException(status_code=503, detail="Database is not ready.") from exc
         return {"status": "ready", "database": "connected"}
