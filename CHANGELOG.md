@@ -7,8 +7,10 @@
 - SQLite local persistence and PostgreSQL support through SQLAlchemy and Psycopg 3.
 - Alembic initial schema migration for sensor registry and timestamped observations.
 - Shared thermal-calculation module used by the CLI and API.
-- API-key authentication, UTC timestamp normalization, input validation, request-body and pagination limits, and duplicate observation protection.
-- API unit/integration tests and PostgreSQL 18 CI integration.
+- API-key authentication with fail-closed configuration, UTC timestamp normalization, input validation, request-body and pagination limits, and duplicate observation protection.
+- Readiness checks against the actual sensor schema and an Alembic migration template for future revisions.
+- CI schema-drift checks on SQLite and PostgreSQL 18.
+- 19 API integration tests, 47 total Python tests on SQLite, PostgreSQL 18 API integration, and 5 CTest checks.
 
 ### Improved
 - Unified project version to 2.0.0.
