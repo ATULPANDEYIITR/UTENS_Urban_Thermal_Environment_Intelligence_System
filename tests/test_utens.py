@@ -223,10 +223,11 @@ class CliTests(unittest.TestCase):
             summary_path = Path(folder) / "out" / "summary.json"
             self.assertTrue(summary_path.exists())
             summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            input_bytes = path.read_bytes()
         self.assertEqual(result, 0)
         self.assertIn("100.0% of urban readings matched", output.getvalue())
-        self.assertEqual(summary["input_sha256"], hashlib.sha256(DATA.encode("utf-8")).hexdigest())
-        self.assertEqual(summary["input_size_bytes"], len(DATA.encode("utf-8")))
+        self.assertEqual(summary["input_sha256"], hashlib.sha256(input_bytes).hexdigest())
+        self.assertEqual(summary["input_size_bytes"], len(input_bytes))
 
     def test_invalid_input_returns_nonzero(self):
         with tempfile.TemporaryDirectory() as folder:
