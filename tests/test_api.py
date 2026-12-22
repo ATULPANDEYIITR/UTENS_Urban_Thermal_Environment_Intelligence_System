@@ -163,7 +163,7 @@ class SensorApiTests(unittest.TestCase):
     def test_openapi_reports_current_application_version(self):
         response = self.client.get("/openapi.json")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["info"]["version"], "2.1.0")
+        self.assertEqual(response.json()["info"]["version"], "2.2.0")
 
     def test_heatmap_interpolates_recent_active_sensor_observations(self):
         sensors = [
