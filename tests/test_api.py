@@ -129,6 +129,11 @@ class SensorApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ok")
 
+    def test_openapi_reports_current_application_version(self):
+        response = self.client.get("/openapi.json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["info"]["version"], "2.1.0")
+
     def test_dashboard_and_static_assets_are_served_without_api_key(self):
         page = self.client.get("/dashboard")
         script = self.client.get("/static/dashboard.js")
