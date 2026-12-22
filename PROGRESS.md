@@ -35,18 +35,18 @@
 
 ## Current 2.2.0 verification
 
-- [ ] Confirm current CI passes on SQLite and PostgreSQL 18 after spatial endpoint and tests.
+- [ ] Confirm current CI passes on SQLite and PostgreSQL 18 after the spatial endpoint and tests.
 - [ ] Confirm dashboard JavaScript syntax and IDW heat-surface display logic.
 - [ ] Confirm Docker Compose and C++ CI remain green.
 - [ ] Record exact test totals and final CI run here.
 
-## Recent spatial commits
+## Spatial analytics implementation
 
-- Added api/spatial.py for local IDW interpolation.
-- Added authenticated GET /api/v1/heatmap with time-window selection and latest-per-sensor source selection.
-- Added API and pure-function test coverage for the spatial surface.
-- Added dashboard as-of/window controls and canvas heat-surface renderer.
-- Bumped the analysis CLI, thermal module, and API to version 2.2.0.
+- Added api/spatial.py with bounded inverse-distance-weighted interpolation using a local equirectangular distance approximation for small urban extents.
+- Added authenticated GET /api/v1/heatmap with a required timezone-aware as-of time, 1-1440 minute lookback, 4-40 resolution, and IDW power 1-4.
+- Selects the latest reading per active sensor in the requested window; rejects fewer than three active sensor samples.
+- Returns source sensor readings, grid values, coordinates, bounds, extrema, and method/limitation notes.
+- Dashboard adds as-of and lookback controls and plots the estimated grid separately from measured sensor markers.
 
 ## Remaining items and boundaries
 
