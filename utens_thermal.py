@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 RISK_LEVELS = ("normal", "caution", "extreme_caution", "danger", "extreme_danger")
 RISK_LIMITS_C = (26.7, 32.2, 39.4, 51.7)
 
