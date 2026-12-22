@@ -1,11 +1,25 @@
 # Changelog
 
+## [2.0.0] - 2026-12-22
+
+### Added
+- Authenticated FastAPI sensor registration, activation/deactivation, observation ingestion, and historical query endpoints.
+- SQLite local persistence and PostgreSQL support through SQLAlchemy and Psycopg 3.
+- Alembic initial schema migration for sensor registry and timestamped observations.
+- Shared thermal-calculation module used by the CLI and API.
+- API-key authentication, UTC timestamp normalization, input validation, request-body and pagination limits, and duplicate observation protection.
+- API unit/integration tests and PostgreSQL 18 CI integration.
+
+### Improved
+- Unified project version to 2.0.0.
+- Extended environment configuration and deployment/security documentation.
+
 ## [1.0.1] - 2026-12-22
 
 ### Improved
 - Strict CSV quoting now produces actionable dataset-validation errors instead of an uncaught parser traceback.
 - Explicit UHI reference sites are restricted to rural or reference site types.
-- Summary JSON now identifies reference sites, reports matched/unmatched urban readings and UHI coverage, and records the input CSV SHA-256 digest and byte size.
+- Summary JSON identifies reference sites, reports matched/unmatched urban readings and UHI coverage, and records the input CSV SHA-256 digest and byte size.
 - C++ CLI rejects duplicate options.
 - Expanded Python edge-case tests and CTest argument-validation checks.
 - Clarified synthetic sample-data status and reference-site configuration in documentation.
