@@ -29,6 +29,8 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Apply database migrations
         run: alembic upgrade head
+      - name: Check database migration drift
+        run: alembic check
       - name: Run unit, integration, and API tests
         run: python -W error -m unittest discover -s tests -v
       - name: Validate sample dataset
@@ -70,6 +72,8 @@ jobs:
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
       - name: Apply PostgreSQL migrations
         run: alembic upgrade head
+      - name: Check PostgreSQL migration drift
+        run: alembic check
       - name: Run PostgreSQL API integration tests
         run: python -W error -m unittest discover -s tests -p "test_api.py" -v
 
