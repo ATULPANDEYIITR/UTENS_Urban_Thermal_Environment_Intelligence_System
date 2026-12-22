@@ -19,14 +19,14 @@ Deliver a local-first urban thermal observation system with a validated CSV anal
 - [x] Add Python CLI/API tests and C++ CTest checks.
 - [x] Configure CI for SQLite and PostgreSQL 18 integration testing.
 - [x] Document installation, migrations, API operations, configuration, deployment, and security.
-- [ ] Confirm all CI jobs pass on the latest documentation commit.
+- [x] Confirm all CI jobs pass on the latest code and migration checks.
 - [ ] Create a backup/release tag (the connected GitHub toolset does not expose tag creation).
 
 ## Milestones
 
 1. **M1 - Analysis core:** CSV validation, thermal calculations, UHI comparison, reports, and C++ calculator. Complete.
-2. **M2 - Operational ingestion:** sensor registry, authenticated REST API, persistent storage, schema migration, and history endpoints. Implemented; CI verification underway.
-3. **M3 - Quality and delivery:** API and database tests, PostgreSQL integration, README, configuration, changelog, and progress log. Implemented; final CI verification pending.
+2. **M2 - Operational ingestion:** sensor registry, authenticated REST API, persistent storage, schema migration, and history endpoints. Complete; verified on SQLite and PostgreSQL 18.
+3. **M3 - Quality and delivery:** API/database tests, PostgreSQL integration, SQLite/PostgreSQL migration-drift checks, README, configuration, changelog, and progress log. Complete; final CI passed.
 4. **M4 - Next platform layer:** dashboard, geospatial visualization, sensor telemetry integration, calibration/quality monitoring, forecasting, and operational deployment.
 
 ## Design decisions
