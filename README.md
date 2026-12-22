@@ -19,6 +19,8 @@ UTENS analyses supplied measurements. It is not a live weather forecast, officia
 - Authenticated sensor registration and activation/deactivation.
 - Validated sensor measurement ingestion, UTC timestamp normalization, duplicate protection, and derived heat-index fields.
 - Paginated sensor and reading queries with time filters.
+- Responsive local operations dashboard for device registration/status, observation entry, coordinate plotting, and heat-index history.
+- Self-hosted Docker Compose deployment with PostgreSQL 18, persistent storage, health checks, non-root API container, and loopback-only host port.
 - SQLite local persistence and PostgreSQL support through SQLAlchemy and Psycopg.
 - Alembic database schema migrations.
 - CLI, API, SQLite, PostgreSQL 18, and C++17 CI checks.
@@ -107,6 +109,8 @@ All /api/v1 endpoints require the X-API-Key header. The health and readiness end
 
 | Method | Endpoint | Purpose |
 |---|---|---|
+| GET | /dashboard | Browser dashboard (HTML) |
+| GET | /static/* | Dashboard CSS and JavaScript assets |
 | GET | /healthz | Process liveness |
 | GET | /readyz | Database readiness |
 | POST | /api/v1/sensors | Register a sensor |
@@ -202,6 +206,11 @@ Add X-API-Key to the request. Results are ordered newest first. Limit is bounded
 ### Sensor activation
 
 Send PATCH /api/v1/sensors/lucknow-roof-01 with JSON body {"is_active": false} to stop further ingestion without deleting its history. Reactivate it with {"is_active": true}.
+
+
+### Browser dashboard
+
+Start the API, then open http://127.0.0.1:8080/dashboard. The page connects to the same-origin API after you enter UTENS_API_KEY. It supports sensor registration and activation, manual observation submission, sensor-coordinate plotting, heat-index trend viewing, and filtered reading history. The key is held in page memory only and is not written to browser storage. The coordinate plot uses registered latitude/longitude and does not load third-party map tiles. All data operations still use the authenticated API.
 
 ## CSV analysis CLI
 
@@ -304,7 +313,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ~~~
 
-GitHub Actions checks the CLI/API tests on SQLite, applies migrations, runs Alembic schema-drift checks on SQLite and PostgreSQL 18, repeats the API suite against PostgreSQL 18, and builds/tests the C++ calculator. The verified suite runs 53 Python tests on SQLite (28 CLI/analysis and 25 API tests), repeats all 25 API tests on PostgreSQL 18, and passes 5 CTest checks.
+GitHub Actions checks the CLI/API tests on SQLite, applies migrations, checks for migration drift on SQLite and PostgreSQL 18, repeats the API tests against PostgreSQL 18, validates dashboard JavaScript syntax, builds the Docker image, validates Compose configuration, and builds/tests the C++ calculator. Current test totals are recorded in PROGRESS.md.
 
 ## Deployment and security
 
@@ -318,6 +327,54 @@ UTENS is self-hosted. No cloud service or hosted URL is configured by this repos
 - Run alembic upgrade head before starting a version that requires a new schema.
 - Configure request rate limiting and network allowlists at the reverse proxy/firewall. The application limits request-body size and page size but does not implement IP/device rate limiting.
 - The shared API key is a first operational control, not a complete device identity system. Use per-device credentials or signed payloads before connecting devices on an untrusted network.
+
+
+## Docker Compose deployment
+
+The repository includes a local self-hosted Compose stack with PostgreSQL 18 and the API. PostgreSQL data is stored in a named Docker volume. The API runs as a non-root user, applies Alembic migrations before starting, and binds to 127.0.0.1 on the host. The database port is not published to the host.
+
+### Windows PowerShell
+
+~~~powershell
+Copy-Item .env.example .env
+$apiKey = python -c "import secrets; print(secrets.token_urlsafe(48))"
+$dbPassword = python -c "import secrets; print(secrets.token_hex(24))"
+$envLines = Get-Content .env
+$envLines = $envLines | ForEach-Object {
+    if ($_ -match '^UTENS_API_KEY=') { "UTENS_API_KEY=$apiKey" }
+    elseif ($_ -match '^POSTGRES_PASSWORD=') { "POSTGRES_PASSWORD=$dbPassword" }
+    else { $_ }
+}
+$envLines | Set-Content .env
+docker compose config --quiet
+docker compose up --build -d
+~~~
+
+Open http://127.0.0.1:8080/dashboard and enter the generated API key.
+
+### Linux and macOS
+
+~~~bash
+cp .env.example .env
+export API_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+export DB_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+python3 -c 'from pathlib import Path; import os; p=Path(".env"); s=p.read_text(); s=s.replace("UTENS_API_KEY=", "UTENS_API_KEY="+os.environ["API_KEY"]).replace("POSTGRES_PASSWORD=", "POSTGRES_PASSWORD="+os.environ["DB_PASSWORD"]); p.write_text(s)'
+docker compose config --quiet
+docker compose up --build -d
+~~~
+
+Open http://127.0.0.1:8080/dashboard and enter the API key stored in the ignored local .env file.
+
+Useful lifecycle commands:
+
+~~~bash
+docker compose ps
+docker compose logs -f api
+docker compose logs -f postgres
+docker compose down
+~~~
+
+The down command stops containers but preserves the named database volume. Do not use the volume-removal option unless you intentionally want to delete the sensor registry and observation history. Back up the database volume before upgrades or migrations. This is a self-hosted local stack, not a managed public deployment. Keep the API on loopback unless a properly configured HTTPS reverse proxy, network access control, and rate limiting are in place.
 
 ## Method and limitations
 
