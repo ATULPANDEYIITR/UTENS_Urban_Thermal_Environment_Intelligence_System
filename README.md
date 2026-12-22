@@ -113,6 +113,7 @@ All /api/v1 endpoints require the X-API-Key header. The health and readiness end
 | GET | /api/v1/sensors | List registered sensors |
 | PATCH | /api/v1/sensors/{sensor_id} | Activate or deactivate a sensor |
 | POST | /api/v1/readings | Ingest one observation |
+| POST | /api/v1/readings/bulk | Atomically ingest 1-100 observations |
 | GET | /api/v1/readings | Query stored observations |
 
 ### Register a sensor
@@ -156,7 +157,39 @@ Content-Type: application/json
 
 The sensor must already be registered and active. The server normalizes timestamps to UTC, calculates heat index and screening band, and stores the result. A sensor can submit only one reading at a given normalized timestamp. Duplicate readings return HTTP 409. Measurements outside supported ranges or timestamps without an offset return HTTP 422.
 
-The API accepts one reading per request in this version. Device authentication uses a shared API key; per-device credentials, signed payloads, and bulk ingestion are future hardening work.
+The single-reading endpoint remains available for individual device messages. For batch uploads, POST to /api/v1/readings/bulk with a JSON object containing a readings array. A batch may contain 1-100 readings. All referenced sensors must exist and be active. Timestamps are normalized to UTC before duplicate checks. If a sensor is unknown/inactive, if the request repeats a sensor/timestamp pair, or if a row conflicts with an existing reading, the complete batch is rejected and no partial rows are stored. The batch is one database transaction. The overall request body is also subject to UTENS_MAX_BODY_BYTES. Device authentication currently uses a shared API key; per-device credentials and signed payloads remain future hardening work.
+
+
+### Bulk ingestion
+
+~~~http
+POST /api/v1/readings/bulk
+X-API-Key: YOUR_API_KEY
+Content-Type: application/json
+~~~
+
+~~~json
+{
+  "readings": [
+    {
+      "sensor_id": "lucknow-roof-01",
+      "observed_at": "2026-06-01T14:00:00+05:30",
+      "air_temp_c": 38.0,
+      "relative_humidity_pct": 60.0,
+      "surface_temp_c": 54.0,
+      "wind_speed_m_s": 1.5
+    },
+    {
+      "sensor_id": "lucknow-roof-01",
+      "observed_at": "2026-06-01T14:05:00+05:30",
+      "air_temp_c": 38.4,
+      "relative_humidity_pct": 61.0
+    }
+  ]
+}
+~~~
+
+The response contains accepted_count and an items array with the stored readings and calculated heat-index results. The batch limit is 100 readings, subject to the configured overall request-body size limit. Batch validation and persistence are atomic: all sensor IDs must be registered and active, timestamps must be offset-aware, and duplicate sensor/timestamp pairs are rejected before insert. A uniqueness conflict against existing data rolls back the whole transaction and returns HTTP 409.
 
 ### Query readings
 
