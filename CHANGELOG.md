@@ -10,6 +10,18 @@
 
 ### Improved
 - Unified analysis CLI, shared thermal module, and API version to 2.2.0.
+- Dashboard distinguishes measured sensor points from the interpolated estimate surface.
+
+## [2.2.0] - 2026-12-22
+
+### Added
+- Time-bounded spatial heat-surface API using inverse-distance weighting across active sensor observations.
+- Explicit source-sensor provenance, surface bounds, interpolation method/limitations, and bounded resolution/power parameters.
+- Dashboard controls for as-of time and lookback window with a rendered IDW thermal grid.
+- Spatial interpolation unit and API integration tests.
+
+### Improved
+- Unified analysis CLI, shared thermal module, and API version to 2.2.0.
 - Dashboard distinguishes the sensor coordinate plot from the interpolated estimate surface.
 
 ## [2.1.0] - 2026-12-22
