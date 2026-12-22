@@ -1,6 +1,6 @@
 # UTENS: Urban Thermal Environment Intelligence System
 
-UTENS 2.1.0 is a local-first urban thermal observation toolkit with a validated CSV analysis CLI and an authenticated sensor-ingestion API. It calculates a NOAA-style heat-index screening estimate, compares urban air temperatures with rural/reference observations at matching timestamps, stores incoming sensor readings, and exports reproducible CSV/JSON reports.
+UTENS 2.2.0 is a local-first urban thermal observation toolkit with a validated CSV analysis CLI and an authenticated sensor-ingestion API. It calculates a NOAA-style heat-index screening estimate, compares urban air temperatures with rural/reference observations at matching timestamps, stores incoming sensor readings, and exports reproducible CSV/JSON reports.
 
 The project provides two workflows:
 
@@ -19,7 +19,8 @@ UTENS analyses supplied measurements. It is not a live weather forecast, officia
 - Authenticated sensor registration and activation/deactivation.
 - Validated sensor measurement ingestion, UTC timestamp normalization, duplicate protection, and derived heat-index fields.
 - Paginated sensor and reading queries with time filters.
-- Responsive local operations dashboard for device registration/status, observation entry, coordinate plotting, and heat-index history.
+- Time-bounded inverse-distance-weighted (IDW) heat surfaces from active sensor readings, including source provenance, bounds, and method limitations.
+- Responsive local operations dashboard for device registration/status, observation entry, coordinate plotting, time-bounded IDW thermal surfaces, and heat-index history.
 - Self-hosted Docker Compose deployment with PostgreSQL 18, persistent storage, health checks, non-root API container, and loopback-only host port.
 - SQLite local persistence and PostgreSQL support through SQLAlchemy and Psycopg.
 - Alembic database schema migrations.
@@ -119,6 +120,7 @@ All /api/v1 endpoints require the X-API-Key header. The health and readiness end
 | POST | /api/v1/readings | Ingest one observation |
 | POST | /api/v1/readings/bulk | Atomically ingest 1-100 observations |
 | GET | /api/v1/readings | Query stored observations |
+| GET | /api/v1/heatmap | Interpolate a time-bounded thermal surface from active sensors |
 
 ### Register a sensor
 
@@ -163,6 +165,17 @@ The sensor must already be registered and active. The server normalizes timestam
 
 The single-reading endpoint remains available for individual device messages. For batch uploads, POST to /api/v1/readings/bulk with a JSON object containing a readings array. A batch may contain 1-100 readings. All referenced sensors must exist and be active. Timestamps are normalized to UTC before duplicate checks. If a sensor is unknown/inactive, if the request repeats a sensor/timestamp pair, or if a row conflicts with an existing reading, the complete batch is rejected and no partial rows are stored. The batch is one database transaction. The overall request body is also subject to UTENS_MAX_BODY_BYTES. Device authentication currently uses a shared API key; per-device credentials and signed payloads remain future hardening work.
 
+
+
+### Spatial heat surface
+
+~~~text
+GET /api/v1/heatmap?at=2026-06-01T14:30:00+05:30&window_minutes=60&resolution=16&power=2
+~~~
+
+Add the X-API-Key header. The request requires a timezone-aware as-of timestamp. UTENS selects the latest observation for each active sensor inside the lookback window; at least three contributing sensors are required. The resolution is bounded from 4 to 40 grid cells per side, and the IDW power is bounded from 1 to 4. The response includes source sensor readings, the output grid, geographic bounds, interpolated minimum/maximum, and the method/limitation notes.
+
+The dashboard requests this endpoint using the latest loaded reading as its default as-of time. Operators can change the as-of time and 15-minute to 6-hour lookback window. The plotted grid is a local coordinate surface, not a basemap or a forecast. IDW values are estimates between source points; they are not additional sensor readings, official heat alerts, or evidence of conditions where no sensor coverage exists.
 
 ### Bulk ingestion
 
