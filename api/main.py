@@ -16,6 +16,8 @@ from api.config import Settings
 from api.database import build_engine, build_session_factory
 from api.models import Sensor, SensorReading
 from api.schemas import (
+    ReadingBatchCreate,
+    ReadingBatchResponse,
     ReadingCreate,
     ReadingPage,
     ReadingResponse,
@@ -238,6 +240,79 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ) from exc
         session.refresh(reading)
         return reading_response(reading)
+
+    @app.post(
+        "/api/v1/readings/bulk",
+        response_model=ReadingBatchResponse,
+        status_code=201,
+        tags=["readings"],
+        dependencies=[Depends(require_api_key)],
+    )
+    def ingest_readings_bulk(
+        payload: ReadingBatchCreate,
+        session: Session = Depends(get_session),
+    ):
+        sensor_ids = {item.sensor_id for item in payload.readings}
+        sensors = session.scalars(
+            select(Sensor).where(Sensor.sensor_id.in_(sensor_ids))
+        ).all()
+        sensors_by_id = {sensor.sensor_id: sensor for sensor in sensors}
+        missing = sorted(sensor_ids - sensors_by_id.keys())
+        if missing:
+            raise HTTPException(
+                status_code=404,
+                detail="Unregistered sensors in batch: " + ", ".join(missing),
+            )
+        inactive = sorted(
+            sensor_id for sensor_id in sensor_ids if not sensors_by_id[sensor_id].is_active
+        )
+        if inactive:
+            raise HTTPException(
+                status_code=409,
+                detail="Inactive sensors in batch: " + ", ".join(inactive),
+            )
+
+        seen: set[tuple[str, str]] = set()
+        new_readings: list[SensorReading] = []
+        for item in payload.readings:
+            observed_at = utc_datetime_text(item.observed_at)
+            key = (item.sensor_id, observed_at)
+            if key in seen:
+                raise HTTPException(
+                    status_code=409,
+                    detail="The batch contains duplicate sensor/timestamp readings.",
+                )
+            seen.add(key)
+            index = heat_index_c(item.air_temp_c, item.relative_humidity_pct)
+            new_readings.append(
+                SensorReading(
+                    sensor_id=item.sensor_id,
+                    observed_at=observed_at,
+                    air_temp_c=item.air_temp_c,
+                    relative_humidity_pct=item.relative_humidity_pct,
+                    surface_temp_c=item.surface_temp_c,
+                    wind_speed_m_s=item.wind_speed_m_s,
+                    heat_index_c=index,
+                    heat_risk=heat_risk(index),
+                    created_at=utc_now_text(),
+                )
+            )
+
+        session.add_all(new_readings)
+        try:
+            session.commit()
+        except IntegrityError as exc:
+            session.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail="At least one batch reading conflicts with an existing observation.",
+            ) from exc
+        for reading in new_readings:
+            session.refresh(reading)
+        return ReadingBatchResponse(
+            accepted_count=len(new_readings),
+            items=[reading_response(item) for item in new_readings],
+        )
 
     @app.get(
         "/api/v1/readings",
