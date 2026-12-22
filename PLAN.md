@@ -12,7 +12,8 @@ Deliver a local-first urban thermal observation system with a validated CSV anal
 - [x] Compare urban readings with rural/reference observations only at identical timestamps.
 - [x] Report reference-site IDs, UHI coverage, and source CSV SHA-256 fingerprint.
 - [x] Provide a C++17 heat-index calculator with input validation.
-- [x] Add an authenticated API for sensor registration, activation/deactivation, observation ingestion, and historical queries.
+- [x] Add an authenticated API for sensor registration, activation/deactivation, single/bulk observation ingestion, and historical queries.
+- [x] Support atomic batch ingestion of up to 100 readings with normalized duplicate detection and all-or-nothing persistence.
 - [x] Persist sensor metadata and observations using SQLite or PostgreSQL.
 - [x] Add schema migrations and unique sensor/timestamp constraints.
 - [x] Validate API payloads, authorization, timestamps, paging, and measurement ranges.
