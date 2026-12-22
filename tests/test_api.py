@@ -129,6 +129,16 @@ class SensorApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ok")
 
+    def test_dashboard_and_static_assets_are_served_without_api_key(self):
+        page = self.client.get("/dashboard")
+        script = self.client.get("/static/dashboard.js")
+        stylesheet = self.client.get("/static/dashboard.css")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("UTENS Operations", page.text)
+        self.assertEqual(script.status_code, 200)
+        self.assertNotIn("localStorage", script.text)
+        self.assertEqual(stylesheet.status_code, 200)
+
     def test_readiness_endpoint_checks_database(self):
         response = self.client.get("/readyz")
         self.assertEqual(response.status_code, 200)
