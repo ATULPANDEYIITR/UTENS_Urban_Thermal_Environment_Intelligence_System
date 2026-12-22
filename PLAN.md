@@ -30,7 +30,7 @@ Deliver a local-first urban thermal observation system with a validated CSV anal
 2. **M2 - Operational ingestion:** sensor registry, authenticated REST API, SQLite/PostgreSQL persistence, migrations, bulk ingestion, and history endpoints. Complete.
 3. **M3 - Quality and delivery:** Python/API tests, PostgreSQL integration, migration checks, README, configuration, changelog, and progress log. Complete.
 4. **M4 - Operator interface and local deployment:** dashboard, coordinate plotting, Docker Compose, persistent PostgreSQL, health checks, and container smoke tests. Complete.
-5. **M5 - Spatial analytics:** time-bounded IDW heat surface, source provenance, stale/inactive sensor exclusion, and dashboard rendering. Implemented; CI verification underway.
+5. **M5 - Spatial analytics:** time-bounded IDW heat surface, source provenance, stale/inactive sensor exclusion, and dashboard rendering. Implemented; current CI verification underway.
 6. **M6 - Next platform layer:** basemap-backed geographic maps, spatial cross-validation, per-device credentials, signed telemetry, distributed rate limiting, calibration/drift monitoring, real sensor drivers, forecasts, and optional secured hosted deployment.
 
 ## Spatial model and limitations
