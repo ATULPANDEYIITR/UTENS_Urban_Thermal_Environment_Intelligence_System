@@ -1,0 +1,7 @@
+timestamp,site_id,site_type,latitude,longitude,air_temp_c,relative_humidity_pct,surface_temp_c,wind_speed_m_s
+2026-06-01T14:00:00+05:30,urban-roof,urban,26.8500,80.9500,38,55,57,1.2
+2026-06-01T14:00:00+05:30,urban-street,urban,26.8600,80.9600,40,50,63,0.5
+2026-06-01T14:00:00+05:30,rural-reference,rural,26.9000,80.7000,34,45,42,2.0
+2026-06-01T15:00:00+05:30,urban-roof,urban,26.8500,80.9500,39,60,59,0.8
+2026-06-01T15:00:00+05:30,urban-street,urban,26.8600,80.9600,41,54,65,0.4
+2026-06-01T15:00:00+05:30,rural-reference,rural,26.9000,80.7000,35,48,44,1.8
