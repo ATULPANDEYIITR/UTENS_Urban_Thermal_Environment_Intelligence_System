@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import asyncio
 import os
 import tempfile
 import unittest
+
+import httpx
 from pathlib import Path
 
-from fastapi.testclient import TestClient
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
@@ -15,6 +17,34 @@ from api.main import create_app
 from api.models import Base, Sensor, SensorReading
 
 API_KEY = "utens-test-api-key-value-at-least-32-characters"
+
+
+
+
+class SyncASGIClient:
+    """Synchronous test adapter using HTTPX's supported ASGI transport."""
+
+    def __init__(self, app):
+        self.app = app
+
+    def request(self, method, url, **kwargs):
+        async def send():
+            transport = httpx.ASGITransport(app=self.app)
+            async with httpx.AsyncClient(
+                transport=transport,
+                base_url="http://testserver",
+            ) as client:
+                return await client.request(method, url, **kwargs)
+        return asyncio.run(send())
+
+    def get(self, url, **kwargs):
+        return self.request("GET", url, **kwargs)
+
+    def post(self, url, **kwargs):
+        return self.request("POST", url, **kwargs)
+
+    def patch(self, url, **kwargs):
+        return self.request("PATCH", url, **kwargs)
 
 
 class SensorApiTests(unittest.TestCase):
@@ -46,12 +76,11 @@ class SensorApiTests(unittest.TestCase):
             max_page_size=50,
             max_body_bytes=65536,
         ))
-        self.client_context = TestClient(self.app)
-        self.client = self.client_context.__enter__()
+        self.client = SyncASGIClient(self.app)
         self.headers = {"X-API-Key": API_KEY}
 
     def tearDown(self):
-        self.client_context.__exit__(None, None, None)
+        self.app.state.engine.dispose()
 
     def register_sensor(self, sensor_id="station-01"):
         return self.client.post(
