@@ -136,3 +136,34 @@ tbody tr:hover { background: rgba(74, 105, 148, .1); }
   .footer { flex-direction: column; }
   .panel { padding: 1rem; }
 }
+
+
+.surface-toolbar {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .75rem;
+  padding: .9rem 0 .65rem;
+}
+.surface-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .65rem 0 .75rem;
+}
+.surface-heading h3 {
+  margin: 0;
+  color: #dbe8fb;
+  font-size: .85rem;
+}
+.estimate-badge {
+  display: inline-block;
+  padding: .28rem .48rem;
+  border: 1px solid rgba(245, 187, 86, .35);
+  border-radius: 2rem;
+  color: #f5c66f;
+  font-size: .63rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+}
